@@ -1,0 +1,511 @@
+<title>Diagnóstico 1 ENTRE 1000</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Source+Sans+3:wght@400;600;700&display=swap">
+<style>
+/* Layout: app de campo de una columna; encabezado fijo con pasos, contenido en tarjetas por sección, barra de acción inferior */
+:root{
+  --navy:#002060; --green:#0b8a2e; --bg:#f3f5f9; --surface:#ffffff; --fg:#1b2333; --muted:#5d6779; --line:#d5dbe6;
+  --yes:#0b8a2e; --no:#c62828; --na:#7a8494; --warn:#b26a00; --chip:#e7ecf6; --hl:#eef6ee;
+  --display:"Barlow Condensed","Arial Narrow",Arial,sans-serif; --body:"Source Sans 3","Segoe UI",Roboto,Arial,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --navy:#8fb0ff; --green:#4cc36f; --bg:#0f1420; --surface:#18202f; --fg:#e7ebf3; --muted:#9aa5b8; --line:#2c3850;
+  --yes:#4cc36f; --no:#ff6b6b; --na:#8b95a8; --warn:#f0a73a; --chip:#223049; --hl:#173022; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --navy:#8fb0ff; --green:#4cc36f; --bg:#0f1420; --surface:#18202f; --fg:#e7ebf3; --muted:#9aa5b8; --line:#2c3850;
+  --yes:#4cc36f; --no:#ff6b6b; --na:#8b95a8; --warn:#f0a73a; --chip:#223049; --hl:#173022; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:16px/1.45 var(--body);margin:0}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+.wrap{max-width:760px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:12px 110px}
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surface);border-bottom:3px solid var(--green)}
+.top .in{max-width:760px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:10px 8px}
+.brand{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.brand b{font:700 22px/1 var(--display);color:var(--navy);letter-spacing:.02em}
+.brand span{font-size:13px;color:var(--muted);text-align:right;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tabs{display:flex;align-items:center;gap:4px;padding-top:8px}
+.tabs .arr{flex:0 0 auto;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--navy);font:700 18px var(--body);cursor:pointer;line-height:1}
+.tabs .arr:disabled{opacity:.3;cursor:default}
+.steps{flex:1;min-width:0;display:flex;gap:6px;overflow-x:auto;scroll-behavior:smooth;scrollbar-width:none}
+.steps::-webkit-scrollbar{display:none}
+@media (min-width:700px){.steps{flex-wrap:wrap;overflow:visible}.tabs .arr{display:none}}
+.steps button{flex:0 0 auto;border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:999px;padding:6px 12px;font:600 14px var(--body);cursor:pointer}
+.steps button[aria-current="step"]{background:var(--navy);border-color:var(--navy);color:var(--surface)}
+.steps button .ok{color:var(--green);margin-left:4px}
+.steps button.nomtab{border-color:var(--green);color:var(--green)}
+.steps button.nomtab[aria-current="step"]{background:var(--green);border-color:var(--green);color:#fff}
+h1{font:700 28px/1.1 var(--display);color:var(--navy);margin:16px 0 4px;text-wrap:balance;letter-spacing:.01em}
+h2{font:700 20px/1.15 var(--display);color:var(--navy);margin:0 0 10px;letter-spacing:.02em;text-transform:uppercase}
+.lead{color:var(--muted);margin:0 0 14px}
+section.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:10px 12px}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--muted);min-width:0}
+input,select,textarea{font:16px var(--body);color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;width:100%;min-width:0}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid color-mix(in srgb,var(--navy) 45%,transparent);outline-offset:1px}
+textarea{min-height:70px;resize:vertical}
+.q{display:grid;grid-template-columns:1fr auto;gap:8px 12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.q:first-of-type{border-top:0}
+.q .t{min-width:0}
+.q .t small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+.q .num{font:700 15px var(--display);color:var(--muted);margin-right:6px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:var(--surface);color:var(--fg);font:600 15px var(--body);padding:9px 12px;min-width:46px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed="true"][data-v="si"]{background:var(--yes);color:#fff}
+.seg button[aria-pressed="true"][data-v="no"]{background:var(--no);color:#fff}
+.seg button[aria-pressed="true"][data-v="na"],.seg button[aria-pressed="true"][data-v="p"]{background:var(--na);color:#fff}
+@media (max-width:520px){.q{grid-template-columns:1fr}.seg{justify-self:start}}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{background:var(--chip);color:var(--fg);font-weight:700;white-space:nowrap}
+tr.tot td{font-weight:700;background:var(--chip)}
+td.r,th.r{text-align:right}
+td input,td select{padding:6px 7px;font-size:15px}
+.btn{border:1px solid var(--navy);background:var(--navy);color:var(--surface);border-radius:8px;padding:10px 14px;font:700 15px var(--body);cursor:pointer}
+.btn.ghost{background:transparent;color:var(--navy)}
+.btn.small{padding:6px 10px;font-size:14px}
+.btn.danger{border-color:var(--no);color:var(--no);background:transparent}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);z-index:6;padding-bottom:env(safe-area-inset-bottom,0px)}
+.bar .in{max-width:760px;margin:0 auto;display:flex;justify-content:space-between;gap:8px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:10px}
+.saved{font-size:13px;color:var(--muted);align-self:center}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(150px,100%),1fr));gap:10px}
+.foto{margin:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg);display:flex;flex-direction:column}
+.foto img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
+.foto input{border:0;border-top:1px solid var(--line);border-radius:0;padding:6px 8px;font-size:13px;width:100%;box-sizing:border-box;background:var(--surface);color:var(--fg)}
+.foto figcaption{display:flex;justify-content:space-between;align-items:center;padding:6px 8px;font-size:12px;color:var(--muted)}
+.ent .entl{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.ent .entl label{display:grid;grid-template-columns:22px minmax(0,1fr);column-gap:8px;align-items:start;font-size:14px;line-height:1.35;cursor:pointer}
+.ent .entl input{width:18px;height:18px;margin:2px 0 0;padding:0}
+.ent .entl .en{display:block;font-size:12px;font-weight:700;color:var(--navy)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,100%),1fr));gap:10px;margin-bottom:14px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px;text-align:left;font:inherit;color:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:stretch}
+.kpi:hover{border-color:var(--navy)}
+.kpi .go{margin-top:auto;padding-top:8px;font-size:13px;font-weight:700;color:var(--navy)}
+section.card{scroll-margin-top:120px}
+.flash{animation:fl 1.6s ease-out}@keyframes fl{0%{box-shadow:0 0 0 3px var(--green)}100%{box-shadow:0 0 0 0 transparent}}
+.kpi .k{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.kpi .v{font:700 30px/1.1 var(--display);margin-top:4px}
+.kpi .s{font-size:13px;color:var(--muted)}
+.pill{display:inline-block;border-radius:999px;padding:2px 10px;font-weight:700;font-size:13px}
+.pill.alto{background:color-mix(in srgb,var(--no) 18%,transparent);color:var(--no)}
+.pill.medio{background:color-mix(in srgb,var(--warn) 20%,transparent);color:var(--warn)}
+.pill.ok{background:color-mix(in srgb,var(--yes) 18%,transparent);color:var(--yes)}
+.pill.na{background:var(--chip);color:var(--muted)}
+ul.pend{margin:0;padding-left:18px}
+ul.pend li{margin:4px 0}
+.meter{height:8px;border-radius:99px;background:var(--chip);overflow:hidden;margin-top:6px}
+.meter i{display:block;height:100%;background:var(--green)}
+.visit{display:grid;grid-template-columns:1fr auto;gap:6px 10px;padding:12px 0;border-top:1px solid var(--line);align-items:center}
+.visit:first-child{border-top:0}
+.visit b{display:block}
+.visit small{color:var(--muted)}
+.empty{color:var(--muted);padding:6px 0}
+.note{font-size:13px;color:var(--muted);margin-top:8px}
+details.help{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-bottom:10px;background:var(--hl)}
+details.help summary{cursor:pointer;font-weight:700;color:var(--navy)}
+.ext{border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:10px}
+.ext .chk{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.ext .chk label{display:flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:999px;padding:5px 10px;font-size:14px;cursor:pointer}
+.ext .chk input{width:auto}
+@media print{header.top,.bar,.noprint{display:none!important}body{background:#fff;color:#000}.wrap{padding:0}section.card,.kpi{border-color:#999;break-inside:avoid}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<header class="top"><div class="in">
+  <div class="brand"><b>1 ENTRE 1000 · Diagnóstico</b><span id="hdrClient">Sin visita abierta</span></div>
+  <div class="tabs"><button type="button" class="arr" id="tabL" aria-label="Pestañas anteriores">‹</button><nav class="steps" id="steps" aria-label="Secciones"></nav><button type="button" class="arr" id="tabR" aria-label="Más pestañas">›</button></div>
+</div></header>
+<main class="wrap" id="main"></main>
+<div class="bar" id="bar" hidden><div class="in">
+  <button class="btn ghost" id="prev">Anterior</button>
+  <span class="saved" id="saved">Guardado en este equipo</span>
+  <button class="btn" id="next">Siguiente</button>
+</div></div>
+
+<script>
+const PREVIEW = true; // en la versión de GitHub: false (habilita PDF y modo sin internet)
+const UMA = 117.31;
+const BASE_NOMS = ["001","002","019","025","026","030","035"];
+const NOMS = {
+ "001":["NOM-001-STPS-2008","Edificios, locales e instalaciones",6],"002":["NOM-002-STPS-2010","Prevención y protección contra incendios",12],
+ "004":["NOM-004-STPS-1999","Protección en maquinaria y equipo",4],"005":["NOM-005-STPS-1998","Sustancias químicas peligrosas",17],
+ "006":["NOM-006-STPS-2023","Almacenamiento y manejo con maquinaria",10],"009":["NOM-009-STPS-2011","Trabajos en altura",15],
+ "010":["NOM-010-STPS-2014","Agentes químicos en el ambiente",14],"011":["NOM-011-STPS-2001","Ruido",8],
+ "015":["NOM-015-STPS-2001","Condiciones térmicas",10],"017":["NOM-017-STPS-2024","Equipo de protección personal",12],
+ "018":["NOM-018-STPS-2015","Comunicación de peligros químicos",9],"019":["NOM-019-STPS-2011","Comisión de Seguridad e Higiene",14],
+ "020":["NOM-020-STPS-2011","Recipientes sujetos a presión",18],"022":["NOM-022-STPS-2015","Electricidad estática",7],
+ "024":["NOM-024-STPS-2001","Vibraciones",7],"025":["NOM-025-STPS-2008","Iluminación",11],"026":["NOM-026-STPS-2008","Colores y señales de seguridad",4],
+ "027":["NOM-027-STPS-2008","Soldadura y corte",18],"028":["NOM-028-STPS-2012","Procesos con sustancias químicas",null],
+ "029":["NOM-029-STPS-2011","Mantenimiento de instalaciones eléctricas",20],"030":["NOM-030-STPS-2009","Servicios preventivos de seguridad y salud",9],
+ "033":["NOM-033-STPS-2015","Espacios confinados",13],"034":["NOM-034-STPS-2016","Trabajadores con discapacidad",8],
+ "035":["NOM-035-STPS-2018","Factores de riesgo psicosocial",8],"036":["NOM-036-1-STPS-2018","Manejo manual de cargas",6],
+ "037":["NOM-037-STPS-2023","Teletrabajo",14]};
+const Q1 = [
+ ["¿Hay escaleras, rampas, mezzanines, plataformas, techos o puertas de acceso vehicular?",["001"]],
+ ["¿Almacena en racks o estantería?",["006"]],
+ ["¿Usa montacargas, patines hidráulicos, apiladores o polipastos?",["006"]],
+ ["¿Los trabajadores cargan a mano cajas, sacos, varilla, tubo o lámina?",["036"]],
+ ["¿Hay maquinaria con partes móviles (cortadoras, sierras, duplicadora de llaves, mezcladora de pintura)?",["004"]],
+ ["¿Usan herramienta eléctrica o neumática en la operación o el mantenimiento?",["004"]],
+ ["¿Almacena o vende pinturas, solventes, aerosoles, pegamentos, ácidos, plaguicidas o fertilizantes?",["005","018"]],
+ ["¿Trasvasan o venden solventes a granel o igualan pintura?",["005","010","022"]],
+ ["¿Hay polvos, humos o vapores en el ambiente?",["010"]],
+ ["¿Tienen gas LP (tanque, cilindros, montacargas a gas) o gas natural?",[],"Se revisa en NOM-002 (7.6) y NOM-026 (tubería)"],
+ ["¿Tienen compresor, recipientes a presión, caldera o cilindros de gases?",["020"]],
+ ["¿Se trabaja a más de 1.80 m (racks altos, techos, anuncios)?",["009"]],
+ ["¿Se suelda o corta con flama o arco eléctrico?",["027"]],
+ ["¿Personal propio da mantenimiento eléctrico? ¿Hay subestación o transformador propio?",["029"]],
+ ["¿Manejan inflamables donde se pueda generar electricidad estática?",["022"]],
+ ["¿Hay ruido fuerte (hay que alzar la voz a 1 m)?",["011"]],
+ ["¿Operan montacargas o herramientas que vibren varias horas al día?",["024"]],
+ ["¿Hay calor extremo (techo de lámina, sin ventilación) o cámaras frías?",["015"]],
+ ["¿Se entrega equipo de protección personal?",["017"]],
+ ["¿Hay cisternas, fosas, silos o tanques donde alguien deba entrar?",["033"]],
+ ["¿Algún proceso usa sustancias químicas peligrosas en cantidades de proceso?",["028"],"Evaluar aplicabilidad"],
+ ["¿Laboran personas con discapacidad?",["034"]],
+ ["¿Algún trabajador hace teletrabajo más del 40% de su jornada?",["037"]]];
+const PC = ["¿Tiene PIPC aprobado y vigente?","¿Lo elaboró un consultor con registro ante la UEPC y carta de responsabilidad?",
+ "¿Tiene acta constitutiva de la Unidad Interna de Protección Civil?","¿Tiene estudio de riesgos registrado (art. 19 Ley estatal)?",
+ "¿Tiene brigadas integradas (evacuación, primeros auxilios, incendio, comunicación)?","¿Los brigadistas tienen constancias de capacitación vigentes?",
+ "¿Hizo simulacros el último año? (el reglamento municipal de Colima pide 4 al año)","¿Tiene croquis de evacuación colocados a la vista?",
+ "¿Tiene dictamen de seguridad estructural?","¿Tiene dictamen de instalación eléctrica (UVIE)?","¿Tiene dictamen de instalación de gas LP?",
+ "¿Licencia de funcionamiento y uso de suelo vigentes?","¿Permisos para venta de sustancias peligrosas?","¿Póliza de responsabilidad civil vigente?",
+ "¿Programa de mantenimiento preventivo y correctivo con bitácoras?","¿Directorio de emergencias e inventario de recursos?",
+ "¿Botiquín surtido y revisado (con collarín y férula)?","¿Alarma, detectores de humo y lámparas de emergencia?",
+ "¿Sistema hidráulico fijo contra incendio?","¿Plan de continuidad de operaciones?"];
+const N002 = [["5.1","Clasificación del riesgo de incendio por escrito (Apéndice A.2)"],["5.2","Croquis actualizado y colocado en accesos y zonas comunes"],
+ ["5.3 / 7.1","Instrucciones de seguridad por área, difundidas"],["5.5 / 8.1","Plan de atención a emergencias de incendio"],
+ ["5.6 / 9","Brigada contra incendio (obligatoria en riesgo alto)"],["5.7 / 10","Simulacros con planeación y registro (1 al año ordinario, 2 alto)"],
+ ["5.8 / 11","Programa anual de capacitación y evidencias"],["5.9","Equipo de protección para brigadistas"],
+ ["5.10","Detectores (ordinario) y además sistemas fijos y alarma (alto)"],["5.11","Dictamen, acta STPS o acta de Protección Civil (solo alto)"],
+ ["7.2","Programa anual de revisión mensual de extintores"],["7.3","Registro mensual de revisión de extintores"],
+ ["7.4","Programa de revisión y pruebas de equipos y detectores"],["7.5","Programa anual de revisión de instalaciones eléctricas"],
+ ["7.6","Programa anual de revisión de instalación de gas"],["7.7","Registros de los programas 7.4, 7.5 y 7.6"],
+ ["7.8","Señales de prohibido fumar, flama abierta y celular en zonas con inflamables"],["7.10 / 7.14","Equipo y señales sin bloqueo ni obstrucción"],
+ ["7.11","Control de acceso a áreas con inflamables"],["7.12","Medidas contra electricidad estática"],["7.13","Control de fuentes de calor cerca de inflamables"],
+ ["7.15","Rutas de evacuación señalizadas, libres, iluminadas y de 40 m o menos"],["7.16","Salidas identificadas, abren hacia afuera, sin candado"],
+ ["7.17","Extintores conforme a clase, cantidad, distancia y altura"],["7.18","Mantenimiento anual conforme a NOM-154-SCFI-2005"],
+ ["7.19","Recarga después de cada uso"],["13.6","Documentos y registros conservados 3 años"]];
+const N026 = [["5.2","Capacitación en interpretación de señales"],["5.3","Programa de mantenimiento de señales y tuberías"],
+ ["5.4","Señales visibles, sin obstrucción ni saturación"],["7.1","Colores usados con su significado"],["7.2 / 8.5.1","Color de seguridad 50% o más; contraste correcto"],
+ ["8.1","Forma geométrica correcta"],["8.2.3","Símbolo mayor al 60% de la altura"],["8.3","Textos complementarios conforme a norma"],
+ ["8.4","Tamaño según distancia de observación"],["8.5.2","Prohibición: fondo blanco, rojo 35% o más"],["8.6","Iluminación de 50 lx o más sobre la señal"],
+ ["9.1","Tuberías identificadas por color"],["9.1.4 / 9.3","Leyenda y flecha de dirección en tuberías"]];
+const SEN = ["Ruta de evacuación","Salida / salida de emergencia","Punto de reunión","Zona de menor riesgo (sismo)","Croquis «Usted está aquí»",
+ "Ubicación de extintor","Botiquín","Prohibido fumar","Prohibido flama abierta","Precaución inflamables","Riesgo eléctrico",
+ "Tránsito de montacargas","Prohibido paso a montacargas","Aviso de capacidad y altura máx. de estiba (rack)","EPP obligatorio (una señal por equipo)","Solo personal autorizado",
+ "Caída a desnivel","No usar agua como extinguidor","Prohibido el uso de celular","Cartel de pictogramas (sugerencia)","Velocidad máxima de montacargas"];
+// Cantidades requeridas de propuestas preliminares ya elaboradas (mismo orden que SEN)
+const PROPUESTAS={"bodega-colima":{n:"Plano 05 · Bodega de ferretería, Colima",r:[6,1,1,1,3,11,2,4,1,1,0,4,2,21,12,1,2,1,1,1,2]}};
+const EXTCHK = [["senal","Señal"],["acceso","Acceso libre"],["altura","Altura ≤ 1.50 m"],["mano","Manómetro en verde"],["sello","Sello"],["etiq","Etiqueta vigente"],["dano","Sin daños"]];
+const FIXED = [["datos","Datos"],["noms","NOMs"],["pipc","PIPC"],["incendio","Incendio"],["extintores","Extintores"],["senales","Señalética"],["fotos","Fotos"]];
+const COVERED = {"002":"incendio","026":"senales"}; // NOMs que ya tienen pestaña fija
+function nomTabs(v){return calc(v).noms.filter(n=>!COVERED[n.k]).map(n=>["nom-"+n.k,"NOM-"+(n.k==="036"?"036-1":n.k)])}
+function steps(){return cur?[...FIXED,...nomTabs(cur),["diag","Diagnóstico"]]:FIXED}
+
+// ---------- almacenamiento ----------
+const KEY="e1000_visitas_v1";
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||[]}catch(e){return []}}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(visits));flashSaved(true)}catch(e){flashSaved(false)}}
+let visits=load(), cur=null, step="datos";
+function newVisit(sample){
+  const v={id:Date.now().toString(36),creado:new Date().toISOString(),datos:{fecha:new Date().toISOString().slice(0,10)},q1:{},pc:{},mun:{},inc:{},
+    areas:[{n:"Almacén general",m2:"",clase:"A",ex:""}],n002:{},n026:{},ext:[],sen:{}};
+  if(sample) Object.assign(v,SAMPLE());
+  visits.unshift(v);persist();open(v.id);
+}
+function SAMPLE(){return {ejemplo:true,
+  datos:{empresa:"EJEMPLO · Ferretera del Pacífico",centro:"Bodega Colima",municipio:"Colima",giro:"Bodega de ferretería",trab:"18",turno:"12",visit:"10",terreno:"1185",construida:"1000",altura:"9",atiende:"Gerente de almacén",consultor:"",fecha:new Date().toISOString().slice(0,10)},
+  q1:{0:"si",1:"si",2:"si",3:"si",4:"si",5:"si",6:"si",7:"no",8:"no",9:"si",10:"si",11:"si",12:"no",13:"no",14:"no",15:"no",16:"no",17:"si",18:"si",19:"no",20:"no",21:"no",22:"no"},
+  pc:{0:"no",1:"no",2:"no",3:"no",4:"no",5:"no",6:"no",7:"no",8:"no",9:"no",10:"no",11:"si",12:"no",13:"si",14:"no",15:"no",16:"si",17:"no",18:"no",19:"no"},
+  mun:{altura:"9",terreno:"1185",construida:"1000",gaslp:"60",gasv:"si",liqinf:"900",liqcomb:"300",solidos:"22000",expl:"no",personas:"28"},
+  inc:{gases:"250",liqinf:"900",liqcomb:"300",solidos:"22000",pirof:"no"},
+  areas:[{n:"Picking cerrado (stock)",m2:"355.5",clase:"A",ex:"0"},{n:"Picking de pedidos",m2:"355.5",clase:"A",ex:"2"},{n:"Bodega de inflamables",m2:"40",clase:"B",ex:"0"},{n:"Logística de salida",m2:"199.5",clase:"A",ex:"0"},{n:"Oficina",m2:"50",clase:"A, C",ex:"0"}],
+  n002:{0:"no",1:"no",2:"no",3:"no",4:"no",5:"no",6:"no",7:"no",8:"no",9:"no",10:"no",11:"no",12:"no",13:"no",14:"na",15:"no",16:"no",17:"si",18:"no",19:"no",20:"si",21:"no",22:"no",23:"no",24:"si",25:"si",26:"no"},
+  n026:{0:"no",1:"no",2:"si",3:"si",4:"si",5:"si",6:"si",7:"si",8:"no",9:"si",10:"si",11:"na",12:"na"},
+  ext:[{u:"Muro izquierdo, picking",ag:"PQS ABC",kg:"6",senal:true,acceso:true,altura:true,mano:true,sello:true,etiq:false,dano:true},{u:"Muro derecho, picking",ag:"PQS ABC",kg:"6",senal:true,acceso:false,altura:true,mano:true,sello:true,etiq:false,dano:true}],
+  sen:{0:{e:"0",f:"14"},1:{e:"1",f:"2"},2:{e:"0",f:"1"},3:{e:"0",f:"4"},4:{e:"0",f:"3"},5:{e:"2",f:"7"},6:{e:"0",f:"2"},7:{e:"1",f:"3"},8:{e:"0",f:"1"},9:{e:"0",f:"1"},10:{e:"0",f:"1"},11:{e:"0",f:"4"},12:{e:"0",f:"2"},13:{e:"0",f:"21"},14:{e:"0",f:"2"},15:{e:"0",f:"2"},16:{e:"0",f:"2"},17:{e:"0",f:"1"}}
+}}
+function open(id){cur=visits.find(v=>v.id===id);step="datos";render();window.scrollTo(0,0)}
+function V(){return cur}
+let savedT;function flashSaved(ok){const s=document.getElementById("saved");if(!s)return;s.textContent=ok?"Guardado en este equipo":"No se pudo guardar en este equipo";clearTimeout(savedT)}
+
+// ---------- utilidades ----------
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const num=x=>{const n=parseFloat(String(x??"").replace(/,/g,""));return isFinite(n)?n:0};
+const money=n=>"$"+n.toLocaleString("es-MX",{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmt=(n,d=0)=>n.toLocaleString("es-MX",{maximumFractionDigits:d,minimumFractionDigits:d});
+function seg(path,val,opts=[["si","Sí"],["no","No"]]){return `<span class="seg" role="group">${opts.map(([v,l])=>`<button type="button" data-set="${path}" data-v="${v}" aria-pressed="${val===v}">${l}</button>`).join("")}</span>`}
+function inp(path,val,ph="",type="text",extra=""){return `<input id="${path.replace(/\W/g,'_')}" data-in="${path}" value="${esc(val)}" placeholder="${esc(ph)}" type="${type}" ${type==="number"?'inputmode="decimal"':''} ${extra}>`}
+function getp(path){return path.split(".").reduce((o,k)=>o==null?o:o[k],cur)}
+function setp(path,val){const ks=path.split(".");let o=cur;ks.slice(0,-1).forEach(k=>{if(o[k]==null)o[k]={};o=o[k]});o[ks.at(-1)]=val;cur.mod=new Date().toISOString();persist()}
+
+// ---------- cálculos ----------
+function calc(v){
+  const d=v.datos||{};
+  const orig={};BASE_NOMS.forEach(k=>orig[k]=["Todo centro de trabajo"]);
+  Q1.forEach(([,n],i)=>{if(v.q1[i]==="si")n.forEach(x=>{(orig[x]=orig[x]||[]).push("Pregunta "+(i+1))})});
+  const noms=Object.keys(orig).sort().map(k=>({k,c:NOMS[k][0],t:NOMS[k][1],o:NOMS[k][2],base:BASE_NOMS.includes(k),src:orig[k].join(", ")}));
+  const porResp=noms.filter(n=>orig[n.k].some(s=>s.startsWith("Pregunta"))).length;
+  const obl=noms.reduce((s,n)=>s+(n.o||0),0);
+  // NOM-002 riesgo
+  const sup=num(d.construida), inc=v.inc||{};
+  const mob=60*num(d.trab);
+  const coc={g:num(inc.gases)/3000,li:num(inc.liqinf)/1400,lc:num(inc.liqcomb)/2000,s:(num(inc.solidos)+mob)/15000};
+  const suma=coc.g+coc.li+coc.lc+coc.s;
+  const alto=sup>=3000||inc.pirof==="si"||suma>=1;
+  const datosInc=sup>0;
+  // municipal
+  const m=v.mun||{};
+  const lvl=(x,a,b)=>x>b?2:x>a?1:0;
+  const ml=[lvl(num(m.altura),6,12),lvl(num(m.terreno),50,200),lvl(num(m.construida),15,50),lvl(num(m.gaslp),100,500),m.gasv==="si"?2:0,
+    lvl(num(m.liqinf),20,100),lvl(num(m.liqcomb),50,150),lvl(num(m.solidos),200,500),m.expl==="si"?2:0,lvl(num(m.personas),5,25)];
+  const mun=Math.max(...ml), munDatos=num(m.construida)>0;
+  // extintores
+  const areaTot=v.areas.reduce((s,a)=>s+num(a.m2),0);
+  const supE=areaTot||sup;
+  const reqNom=supE?Math.ceil(supE/(alto?200:300)):0;
+  const reqMun=supE?(mun===2?Math.ceil(supE/10):mun===1?Math.ceil(supE/15):1):0;
+  const exist=v.ext.length||v.areas.reduce((s,a)=>s+num(a.ex),0);
+  const extMal=v.ext.filter(e=>EXTCHK.some(([k])=>!e[k])).length;
+  // cumplimiento
+  const pct=(o,list)=>{let si=0,no=0;list.forEach((_,i)=>{if(o[i]==="si")si++;if(o[i]==="no")no++});return {si,no,na:list.length-si-no,p:si+no?Math.round(100*si/(si+no)):null}};
+  const c002=pct(v.n002,N002), c026=pct(v.n026,N026), cpc=pct(v.pc,PC);
+  const senF=SEN.reduce((s,_,i)=>s+senFalt(v.sen[i]),0), senE=SEN.reduce((s,_,i)=>s+num((v.sen[i]||{}).e),0), senR=SEN.reduce((s,_,i)=>s+num((v.sen[i]||{}).r),0);
+  return {noms,porResp,obl,base:noms.filter(n=>n.o).length*250*UMA,max:obl*5000*UMA,sup,mob,coc,suma,alto,datosInc,mun,munDatos,areaTot,supE,reqNom,reqMun,exist,extMal,c002,c026,cpc,senF,senE,senR};
+}
+
+function senFalt(x){x=x||{};return String(x.r??"").trim()!==""?Math.max(num(x.r)-num(x.e),0):num(x.f)}
+function faltantes(v){
+  const out=[],d=v.datos||{},m=v.mun||{},i=v.inc||{},vac=x=>x==null||String(x).trim()==="";
+  [["empresa","Empresa"],["trab","Trabajadores totales"],["construida","Superficie construida"],["altura","Altura de la construcción"]].forEach(([k,l])=>{if(vac(d[k]))out.push("Datos: "+l)});
+  [["gases","gases inflamables"],["liqinf","líquidos inflamables"],["liqcomb","líquidos combustibles"],["solidos","sólidos combustibles"]].forEach(([k,l])=>{if(vac(i[k]))out.push("Incendio: inventario máximo de "+l)});
+  [["gaslp","gas LP"],["liqinf","líquidos inflamables"],["liqcomb","líquidos combustibles"],["solidos","sólidos combustibles"],["personas","personas en el lugar"]].forEach(([k,l])=>{if(vac(m[k]))out.push("Riesgo municipal: "+l)});
+  const sinR=(o,n)=>n-Object.keys(o||{}).filter(k=>o[k]).length;
+  const a=sinR(v.q1,Q1.length),b=sinR(v.pc,PC.length),c=sinR(v.n002,N002.length),e=sinR(v.n026,N026.length);
+  if(a)out.push(`Detección de NOMs: ${a} preguntas sin responder`);if(b)out.push(`PIPC: ${b} preguntas sin responder`);
+  if(c)out.push(`NOM-002: ${c} numerales sin responder`);if(e)out.push(`NOM-026: ${e} numerales sin responder`);
+  if(v.areas.some(x=>vac(x.m2)))out.push("Áreas: falta superficie en alguna área");
+  if(!v.ext.length)out.push("Extintores: sin levantamiento");
+  return out;
+}
+// ---------- fotos (IndexedDB, comprimidas en el equipo) ----------
+const FDB={db:null,cache:{},urls:{}};
+function fdb(){return FDB.db?Promise.resolve(FDB.db):new Promise((ok,ko)=>{try{const r=indexedDB.open("e1000_fotos",1);r.onupgradeneeded=()=>{const s=r.result.createObjectStore("fotos",{keyPath:"id"});s.createIndex("visit","visit")};r.onsuccess=()=>{FDB.db=r.result;ok(FDB.db)};r.onerror=()=>ko(r.error)}catch(e){ko(e)}})}
+async function fotosDe(vid){if(FDB.cache[vid])return FDB.cache[vid];const db=await fdb();return new Promise(ok=>{const q=db.transaction("fotos").objectStore("fotos").index("visit").getAll(vid);q.onsuccess=()=>{FDB.cache[vid]=q.result.sort((a,b)=>a.fecha<b.fecha?-1:1);ok(FDB.cache[vid])};q.onerror=()=>ok([])})}
+async function fput(f){const db=await fdb();await new Promise((ok,ko)=>{const t=db.transaction("fotos","readwrite");t.objectStore("fotos").put(f);t.oncomplete=ok;t.onerror=()=>ko(t.error)})}
+async function fdel(id){const db=await fdb();await new Promise(ok=>{const t=db.transaction("fotos","readwrite");t.objectStore("fotos").delete(id);t.oncomplete=ok;t.onerror=ok})}
+function shrink(file,max=1600,q=0.72){return new Promise((ok,ko)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?ok({blob:b,w:c.width,h:c.height}):ko(new Error("No se pudo comprimir")),"image/jpeg",q)};im.onerror=()=>{URL.revokeObjectURL(u);ko(new Error("Formato no compatible"))};im.src=u})}
+function furl(f){return FDB.urls[f.id]||(FDB.urls[f.id]=URL.createObjectURL(f.blob))}
+const kb=n=>n>=1048576?fmt(n/1048576,1)+" MB":fmt(n/1024)+" KB";
+let fotoMsg="";
+async function addFotos(tipo,files){const vid=cur.id;let ok=0,bytesIn=0,bytesOut=0;fotoMsg=`Procesando ${files.length} foto(s)…`;rerenderKeep();
+  for(const file of files){try{const r=await shrink(file);bytesIn+=file.size;bytesOut+=r.blob.size;await fput({id:vid+"-"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),visit:vid,tipo,blob:r.blob,w:r.w,h:r.h,nota:"",fecha:new Date().toISOString(),nombre:file.name});ok++}catch(e){}}
+  delete FDB.cache[vid];fotoMsg=`${ok} de ${files.length} foto(s) guardadas · ${kb(bytesIn)} reducidas a ${kb(bytesOut)}`;if(cur&&cur.id===vid)rerenderKeep()}
+function vFotos(){const vid=cur.id;const box=(tipo,tit,desc)=>`<section class="card" id="sec-f-${tipo}"><h2>${tit}</h2><p class="note">${desc}</p>
+  <label class="btn small" style="display:inline-flex;margin:8px 0">Agregar fotos<input type="file" accept="image/*" multiple data-foto="${tipo}" hidden></label>
+  <div class="fgrid" id="fg-${tipo}"><p class="empty">Cargando…</p></div></section>`;
+ setTimeout(async()=>{let fs=[];try{fs=await fotosDe(vid)}catch(e){document.querySelectorAll(".fgrid").forEach(g=>g.innerHTML='<p class="empty">Este navegador no permite guardar fotos aquí.</p>');return}
+  if(!cur||cur.id!==vid||step!=="fotos")return;
+  ["ini","fin"].forEach(t=>{const g=document.getElementById("fg-"+t);if(!g)return;const L=fs.filter(f=>f.tipo===t);
+   g.innerHTML=L.length?L.map(f=>`<figure class="foto"><img src="${furl(f)}" alt="${esc(f.nota||"Foto de la visita")}" loading="lazy"><input data-fnota="${f.id}" value="${esc(f.nota)}" placeholder="Área o comentario"><figcaption><span>${kb(f.blob.size)}</span><button type="button" class="btn small danger" data-fdel="${f.id}">Borrar</button></figcaption></figure>`).join(""):'<p class="empty">Sin fotos todavía.</p>'});
+  const tot=fs.reduce((a,f)=>a+f.blob.size,0),s=document.getElementById("fstat");if(s)s.textContent=`${fs.length} foto(s) en esta visita · ${kb(tot)}`;
+ },0);
+ return `<h1>Fotos de la visita</h1><p class="lead">Respaldo de cómo estaba el centro de trabajo y cómo quedó.</p>
+ <section class="card"><p class="note" id="fstat">—</p>${fotoMsg?`<p class="note"><b>${esc(fotoMsg)}</b></p>`:""}
+ <p class="note">Cada foto se reduce automáticamente (lado mayor de 1600 px) antes de guardarse en este equipo. Se recomienda tomarlas con la cámara normal del teléfono y luego agregarlas desde la galería, así el original queda en el teléfono.</p></section>
+ ${box("ini","Fotos iniciales","Cómo se encontró: áreas generales, señalética, extintores, racks, bodega de inflamables, instalaciones eléctricas.")}
+ ${box("fin","Fotos finales","Cómo quedó después de la implementación, idealmente desde el mismo ángulo que la foto inicial.")}`}
+function nomProgress(v,c,k){if(k==="002")return c.c002;if(k==="026")return c.c026;return {p:0,dev:true}}
+function vNom(k){const n=NOMS[k];return `<h1>${n[0]}</h1><p class="lead">${esc(n[1])}. Pestaña habilitada porque esta norma aplica según la pestaña NOMs.</p>
+ <section class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Avance</h2><span class="pill medio">En desarrollo</span></div>
+ <div class="meter"><i style="width:0%"></i></div><p class="note">0% · El cuestionario de esta norma todavía no está diseñado.</p></section>
+ <section class="card"><h2>Estructura prevista</h2><div class="tbl"><table><tr><th>Bloque</th><th>Contenido</th><th class="r">Reactivos</th></tr>
+ <tr><td>1. Obligaciones del patrón</td><td>Un reactivo por numeral del capítulo de obligaciones del patrón</td><td class="r">${n[2]??"Por definir"}</td></tr>
+ <tr><td>2. Obligaciones de los trabajadores</td><td>Verificación por entrevista o evidencia</td><td class="r">Por definir</td></tr>
+ <tr><td>3. Requisitos del centro de trabajo</td><td>Condiciones, programas, registros y evidencias de los capítulos técnicos</td><td class="r">Por definir</td></tr></table></div>
+ <p class="note">Cada reactivo tendrá Sí / No / N/A, observaciones y foto, con el mismo cálculo de cumplimiento que NOM-002 y NOM-026.</p></section>${entCard(k)}`}
+
+// Entregables del consultor por norma (numerales verificados). Guía: no cuenta en el porcentaje de avance.
+const ENT={
+ "002":[["5.1","Clasificación del riesgo de incendio por escrito (Apéndice A)"],["5.2","Croquis, plano o mapa del centro de trabajo"],["5.3","Instrucciones de seguridad por área"],["5.5","Plan de atención a emergencias de incendio"],["5.6","Integración de brigadas contra incendio (riesgo alto)"],["5.7","Programa y registro de simulacros (1 al año ordinario, 2 alto)"],["5.8","Programa anual de capacitación y constancias"],["7.2 / 7.3","Programa anual de revisión mensual de extintores y formato de registro"],["7.4","Programa de revisión de detectores, alarmas y sistemas fijos"],["7.5","Programa anual de revisión de instalaciones eléctricas"],["7.6","Programa anual de revisión de instalaciones de gas"],["7.7","Formatos de registro de 7.4 a 7.6"],["7.17","Cálculo y ubicación de extintores"],["5.11","Acta o dictamen (solo riesgo alto)"]],
+ "026":[["5.4","Propuesta y plano de señalización"],["5.2","Capacitación en interpretación de señales y constancias"],["5.3","Programa de mantenimiento de señales y colores"]],
+ "006":[["5.1","Programa específico de revisión y mantenimiento de la maquinaria"],["5.2","Procedimientos de instalación, operación, revisión, mantenimiento, emergencia y almacenamiento"],["5.7","Manual de primeros auxilios"],["5.8","Evidencia de información de riesgos a trabajadores"],["5.9","Programa de capacitación y constancias"],["5.10","Formatos de registro de revisión y mantenimiento"],["9.6 a","Programa de mantenimiento de estantes y racks (revisión al menos anual)"],["9.3 g / h","Avisos de capacidad y señalización del área de almacenamiento"]],
+ "017":[["5.1","Análisis de riesgos por puesto y área (registro)"],["5.2","Determinación del EPP por puesto"],["5.6","Instrucciones de uso, revisión, reposición, limpieza, resguardo y disposición final"],["5.9","Programa de capacitación (al menos cada dos años) y registros"],["5.11","Señalización de áreas de uso obligatorio"],["5.12","Formatos de registro de entrega y reposición"]],
+ "001":[["5.2","Formato de verificación ocular anual y registro"]],
+ "005":[["5.2","Estudio de riesgos potenciales de sustancias químicas peligrosas"],["5.4","Determinación de regaderas, lavaojos, neutralizadores e inhibidores según el estudio"]],
+ "018":[["9.2","Compendio de hojas de datos de seguridad (16 secciones)"],["6.5","Señalización de depósitos, recipientes, anaqueles y áreas"],["6.7","Capacitación anual y constancias"]],
+ "019":[["5.13","Capacitación anual de los integrantes de la comisión"]],
+ "022":[["7.2 c","Medición anual de resistencia de tierras y continuidad"],["5.6","Registros de las mediciones"]],
+ "025":[["5.3","Reconocimiento de las condiciones de iluminación"],["5.5","Evaluación de los niveles de iluminación"],["5.10","Programa de mantenimiento de luminarias"]],
+ "030":[["4.1","Designación del responsable de seguridad y salud"],["4.3","Diagnóstico de seguridad y salud"],["4.4 / 4.4.1","Programa de seguridad y salud o relación de acciones (menos de 100 trabajadores)"]],
+ "035":[["5.1","Política de prevención de riesgos psicosociales"],["5.5","Identificación de trabajadores expuestos a acontecimientos traumáticos severos"],["5.2 / 5.3","Identificación y análisis de factores de riesgo psicosocial (y evaluación del entorno con más de 50)"],["8.1 b","Mecanismo de recepción de quejas"],["5.7 e","Difusión de resultados"]],
+ "036":[["5.1","Análisis de factores de riesgo ergonómico"],["5.2","Medidas de prevención y control"],["5.3","Programa de vigilancia a la salud"],["5.5","Capacitación y constancias"],["5.6","Registros"]],
+ "pipc":[["Ley PC Col. 9","Acta de la Unidad Interna de Protección Civil"],["Ley PC Col. 12","Carta de responsabilidad del consultor registrado"],["Ley PC Col. 19","Estudio de riesgos registrado ante la UEPC o UMPC"],["Ley PC Col. 89","Subprogramas de prevención, auxilio y restablecimiento"],["Ley PC Col. 95","Carátula y marco jurídico"],["Ley PC Col. 95","Directorios e inventarios"],["Ley PC Col. 95","Análisis de riesgos y croquis"],["Ley PC Col. 95","Dictámenes"],["Ley PC Col. 95","Programa de mantenimiento preventivo y correctivo"],["Ley PC Col. 95","Programa de capacitación"],["Ley PC Col. 95","Planes y procedimientos"],["Ley PC Col. 95 · Regl. mun. 47","Programa de simulacros (4 al año, con tres hipótesis)"],["Ley PC Col. 95","Anexos y expediente único"],["Regl. mun. 4 Bis","Trámite de autorización ante la Coordinación Municipal"]],
+};
+const ENT_NAME={pipc:"Programa Interno de Protección Civil"};
+function entCount(k){const L=ENT[k]||[],o=(cur.ent||{})[k]||{};const d=L.filter((_,i)=>o[i]).length;return {d,t:L.length}}
+function entCard(k){const L=ENT[k];const title=ENT_NAME[k]||("NOM-"+(k==="036"?"036-1":k));
+ if(!L)return `<section class="card ent"><h2>Entregables del consultor · ${title}</h2><p class="note">Lista por definir cuando se diseñe el cuestionario de esta norma.</p></section>`;
+ const o=(cur.ent||{})[k]||{},n=entCount(k);
+ return `<section class="card ent" id="ent-${k}"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Entregables del consultor · ${title}</h2><span class="pill ${n.d===n.t?"ok":"medio"}">${n.d} de ${n.t}</span></div>
+ <p class="note">Guía de lo que se entrega al cliente. No cuenta en el porcentaje de avance.</p>
+ <div class="entl">${L.map(([num,t],i)=>`<label><input type="checkbox" data-chk="ent.${k}.${i}" ${o[i]?"checked":""}><span><span class="en">${esc(num)}</span>${esc(t)}</span></label>`).join("")}</div></section>`}
+function vControl(){const c=calc(cur);const keys=["pipc",...c.noms.map(n=>n.k)];
+ const rows=keys.map(k=>{const n=entCount(k),name=ENT_NAME[k]||("NOM-"+(k==="036"?"036-1":k));return {k,name,...n}});
+ const T=rows.reduce((a,r)=>({d:a.d+r.d,t:a.t+r.t}),{d:0,t:0});
+ return `<h1>Control del consultor</h1><p class="lead">Entregables por norma y PIPC. Es una guía de trabajo: no cuenta en el diagnóstico.</p>
+ <section class="card"><h2>Resumen</h2><div class="tbl"><table><tr><th>Norma</th><th class="r">Entregados</th><th class="r">Total</th></tr>
+ ${rows.map(r=>`<tr><td>${esc(r.name)}${r.t?"":' <span class="s">(lista por definir)</span>'}</td><td class="r">${r.d}</td><td class="r">${r.t}</td></tr>`).join("")}
+ <tr class="tot"><td>Total</td><td class="r">${T.d}</td><td class="r">${T.t}</td></tr></table></div></section>
+ ${keys.map(entCard).join("")}`}
+// ---------- vistas ----------
+function arrState(){const n=$("#steps"),l=$("#tabL"),r=$("#tabR");if(!n||!l||!r)return;const show=!!cur;l.hidden=r.hidden=!show;l.disabled=n.scrollLeft<=2;r.disabled=n.scrollLeft+n.clientWidth>=n.scrollWidth-2}
+function render(){
+  const stEl=$("#steps"), bar=$("#bar");
+  if(!cur){stEl.innerHTML="";arrState();bar.hidden=true;$("#hdrClient").textContent="Visitas guardadas";renderHome();return}
+  $("#hdrClient").textContent=cur.datos.empresa||"Visita sin nombre";
+  stEl.innerHTML=`<button type="button" data-home="1">‹ Visitas</button>`+steps().map(([k,l])=>`<button type="button" data-step="${k}" class="${k.startsWith("nom-")?"nomtab":""}" aria-current="${k===step?'step':'false'}">${l}</button>`).join("");
+  if(step==="control"){bar.hidden=true;$("#main").innerHTML=vControl();arrState();return}
+  bar.hidden=false;
+  const ST=steps();if(!ST.some(x=>x[0]===step))step="noms";
+  const i=ST.findIndex(s=>s[0]===step);
+  $("#prev").disabled=i===0;$("#next").textContent=i===ST.length-1?"Terminar":"Siguiente";
+  const f=step.startsWith("nom-")?()=>vNom(step.slice(4)):{datos:vDatos,noms:vNoms,pipc:vPipc,incendio:vInc,extintores:vExt,senales:vSen,fotos:vFotos,diag:vDiag}[step];
+  $("#main").innerHTML=f();
+  arrState();const act=stEl.querySelector('[aria-current="step"]');act&&act.scrollIntoView({inline:"center",block:"nearest"});
+}
+function renderHome(){
+  $("#main").innerHTML=`<h1>Diagnóstico STPS y Protección Civil</h1>
+  <p class="lead">Cuestionarios 1 y 3 en campo, con diagnóstico automático al terminar. Cada visita se guarda en este equipo.</p>
+  <section class="card"><div class="row"><button class="btn" data-new="1">Nueva visita</button><button class="btn ghost" data-sample="1">Abrir visita de ejemplo</button></div>
+  ${PREVIEW?'<p class="note">Versión de prueba. En la versión instalada desde GitHub se agregan: descarga del diagnóstico en PDF, uso sin internet y envío a Google Sheets.</p>':''}</section>
+  <section class="card"><h2>Visitas en este equipo</h2>${visits.length?visits.map(v=>`<div class="visit"><div><b>${esc(v.datos.empresa||"Visita sin nombre")}${v.ejemplo?' <span class="pill na">Ejemplo</span>':''}</b><small>${esc(v.datos.centro||"")} · ${esc(v.datos.fecha||"")}</small></div><div class="row"><button class="btn small" data-open="${v.id}">Abrir</button><button class="btn small ghost" data-ctrl="${v.id}">Control</button><button class="btn small danger" data-del="${v.id}">Borrar</button></div></div>`).join(""):'<p class="empty">Todavía no hay visitas. Toca «Nueva visita» o abre el ejemplo para ver cómo funciona.</p>'}</section>`;
+}
+function vDatos(){const d=cur.datos,F=(k,l,ph,t)=>`<label class="f">${l}${inp("datos."+k,d[k],ph,t)}</label>`;
+ return `<h1>Datos del centro de trabajo</h1><p class="lead">Cuestionario 1, sección A.</p><section class="card"><div class="grid">
+ ${F("empresa","Empresa o razón social","Nombre")}${F("centro","Centro de trabajo")}${F("municipio","Municipio","Colima")}${F("giro","Giro y actividad")}
+ ${F("trab","Trabajadores totales","0","number")}${F("turno","Máximo por turno","0","number")}${F("visit","Visitantes y contratistas al día","0","number")}
+ ${F("terreno","Superficie del terreno (m²)","0","number")}${F("construida","Superficie construida (m²)","0","number")}${F("altura","Altura de la construcción (m)","0","number")}
+ ${F("atiende","Persona que atiende y puesto")}${F("consultor","Consultor que aplica")}${F("fecha","Fecha","", "date")}</div>
+ <label class="f" style="margin-top:10px">Colindancias y riesgos cercanos<textarea id="datos_colind" data-in="datos.colind">${esc(d.colind)}</textarea></label></section>`}
+function vNoms(){const c=calc(cur);return `<h1>Detección de NOMs</h1><p class="lead">Cuestionario 1, sección B. Cada «Sí» agrega la norma indicada. Siempre aplican: ${BASE_NOMS.map(k=>NOMS[k][0].replace("-STPS","")).join(", ")}.</p>
+ <section class="card">${Q1.map(([t,n,nota],i)=>`<div class="q"><div class="t"><span class="num">${i+1}</span>${esc(t)}<small>${n.length?n.map(k=>NOMS[k][0]).join(", "):""}${nota?(n.length?" · ":"")+nota:""}</small></div>${seg("q1."+i,cur.q1[i])}</div>`).join("")}</section>
+ <section class="card" id="sec-noms"><h2>Normas que aplican: ${c.noms.length}</h2>
+ <p class="note" style="margin-top:0">${BASE_NOMS.length} aplican a todo centro de trabajo + ${c.porResp} activadas por tus respuestas. Las que coinciden en ambos grupos se cuentan una sola vez.</p>
+ <p><b>Todo centro de trabajo:</b><br>${c.noms.filter(n=>n.base).map(n=>`<span class="pill na" style="margin:2px">${n.c}</span>`).join(" ")}</p>
+ <p><b>Por tus respuestas:</b><br>${c.noms.filter(n=>n.src.includes("Pregunta")).map(n=>`<span class="pill ok" style="margin:2px">${n.c}</span>`).join(" ")||'<span class="note">Ninguna todavía</span>'}</p></section>`}
+function vPipc(){const m=cur.mun,c=calc(cur),N=(k,l)=>`<label class="f">${l}${inp("mun."+k,m[k],"0","number")}</label>`;
+ return `<h1>Protección Civil</h1><p class="lead">Cuestionario 1, secciones C y D.</p>
+ <section class="card" id="sec-pipc"><h2>Radiografía del PIPC</h2><p class="note" style="margin-top:0">N/A = no aplica a este centro de trabajo; no cuenta para el porcentaje de cumplimiento.</p>${PC.map((t,i)=>`<div class="q"><div class="t"><span class="num">${i+1}</span>${esc(t)}</div>${seg("pc."+i,cur.pc[i],[["si","Sí"],["no","No"],["na","N/A"]])}</div>`).join("")}</section>
+ <section class="card" id="sec-mun"><h2>Grado de riesgo municipal (art. 51)</h2><p class="note" style="margin-top:0">Basta un concepto en alto para que todo el lugar sea riesgo alto.</p><div class="grid">
+ ${N("altura","Altura de la construcción (m)")}${N("terreno","Superficie del terreno (m²)")}${N("construida","Superficie construida (m²)")}${N("gaslp","Gas LP (kg)")}
+ ${N("liqinf","Líquidos inflamables (L)")}${N("liqcomb","Líquidos combustibles (L)")}${N("solidos","Sólidos combustibles (kg)")}${N("personas","Personas en el lugar")}</div>
+ <div class="q"><div class="t">¿Gases inflamables en vapor (aerosoles, cilindros)?</div>${seg("mun.gasv",m.gasv)}</div>
+ <div class="q"><div class="t">¿Explosivos o pirofóricos?</div>${seg("mun.expl",m.expl)}</div>
+ <p>Resultado: ${c.munDatos?riskPill(c.mun):'<span class="pill na">Faltan datos</span>'}</p></section>${entCard("pipc")}`}
+function riskPill(l){return ['<span class="pill ok">Riesgo bajo</span>','<span class="pill medio">Riesgo medio</span>','<span class="pill alto">Riesgo alto</span>'][l]}
+function vInc(){const c=calc(cur),i=cur.inc,N=(k,l)=>`<label class="f">${l}${inp("inc."+k,i[k],"0","number")}</label>`;
+ return `<h1>Incendios · NOM-002-STPS-2010</h1><p class="lead">Cuestionario 3, parte A.</p>
+ <section class="card" id="sec-riesgo"><h2>Riesgo de incendio (Apéndice A)</h2><p class="note" style="margin-top:0">Inventario máximo del último año. El mobiliario se suma solo: 60 kg por trabajador (${fmt(c.mob)} kg).</p><div class="grid">
+ ${N("gases","Gases inflamables (L)")}${N("liqinf","Líquidos inflamables (L)")}${N("liqcomb","Líquidos combustibles (L)")}${N("solidos","Sólidos combustibles (kg)")}</div>
+ <div class="q"><div class="t">¿Pirofóricos o explosivos?</div>${seg("inc.pirof",i.pirof)}</div>
+ <div class="tbl" style="margin-top:8px"><table><tr><th>Concepto</th><th class="r">Cociente</th></tr>
+ <tr><td>Gases ÷ 3,000</td><td class="r">${fmt(c.coc.g,2)}</td></tr><tr><td>Líquidos inflamables ÷ 1,400</td><td class="r">${fmt(c.coc.li,2)}</td></tr>
+ <tr><td>Líquidos combustibles ÷ 2,000</td><td class="r">${fmt(c.coc.lc,2)}</td></tr><tr><td>Sólidos + mobiliario ÷ 15,000</td><td class="r">${fmt(c.coc.s,2)}</td></tr>
+ <tr class="tot"><td>Suma (1 o más = alto)</td><td class="r">${fmt(c.suma,2)}</td></tr></table></div>
+ <p>Superficie construida: ${fmt(c.sup)} m² ${c.sup>=3000?"(3,000 o más: alto directo)":""} · Resultado: ${c.datosInc?(c.alto?'<span class="pill alto">Riesgo alto</span>':'<span class="pill ok">Riesgo ordinario</span>'):'<span class="pill na">Captura la superficie en Datos</span>'}</p></section>
+ <section class="card" id="sec-areas"><h2>Áreas y extintores</h2>
+ <details class="help"><summary>¿Qué clase de fuego elijo?</summary><div class="tbl" style="margin-top:8px"><table>
+ <tr><th>Clase</th><th>Qué se quema</th><th>Ejemplos en el sitio</th><th>Extintor adecuado</th></tr>
+ <tr><td><b>A</b></td><td>Sólidos que dejan brasa</td><td>Cartón, madera, tarimas, papel, plásticos, PVC, textiles</td><td>PQS ABC, agua</td></tr>
+ <tr><td><b>B</b></td><td>Líquidos y gases inflamables</td><td>Thinner, pinturas base solvente, gasolina, aceites, aerosoles, gas LP</td><td>PQS ABC o BC, CO₂, espuma</td></tr>
+ <tr><td><b>C</b></td><td>Equipo eléctrico energizado</td><td>Tableros, motores, cargadores de montacargas, servidores</td><td>CO₂ o PQS ABC (nunca agua)</td></tr>
+ <tr><td><b>D</b></td><td>Metales combustibles</td><td>Virutas o polvo de magnesio, aluminio, titanio</td><td>Polvo especial clase D</td></tr>
+ <tr><td><b>K</b></td><td>Aceites y grasas de cocina</td><td>Freidoras, estufas de comedor</td><td>Químico húmedo (clase K)</td></tr>
+ </table></div><p class="note">El PQS ABC (polvo químico seco) cubre A, B y C, por eso es el más común. Para zonas eléctricas o de equipo delicado se prefiere CO₂ porque no deja residuo.</p></details>
+ <div class="tbl"><table><tr><th>Área</th><th>m²</th><th>Clase</th><th>Existentes</th><th></th></tr>
+ ${cur.areas.map((a,k)=>`<tr><td>${inp(`areas.${k}.n`,a.n,"Área")}</td><td style="width:90px">${inp(`areas.${k}.m2`,a.m2,"0","number")}</td><td style="width:90px">${inp(`areas.${k}.clase`,a.clase,"A")}</td><td style="width:90px">${inp(`areas.${k}.ex`,a.ex,"0","number")}</td><td><button class="btn small danger" data-delarea="${k}" aria-label="Quitar área">×</button></td></tr>`).join("")}
+ <tr class="tot"><td>Total</td><td>${fmt(c.areaTot,1)}</td><td></td><td>${fmt(cur.areas.reduce((s,a)=>s+num(a.ex),0))}</td><td></td></tr></table></div>
+ <div class="row" style="margin-top:8px"><button class="btn ghost small" data-addarea="1">Agregar área</button></div>
+ <p class="note">Requeridos por NOM-002 (${c.alto?"1 por cada 200 m²":"1 por cada 300 m²"}): <b>${c.reqNom}</b> · por Reglamento municipal: <b>${c.reqMun}</b>. Revisa además la distancia máxima: 23 m clase A, 15 m (10 m en alto) clase B.</p></section>
+ <section class="card" id="sec-n002"><h2>Lista por numeral</h2>${N002.map(([n,t],k)=>`<div class="q"><div class="t"><span class="num">${n}</span>${esc(t)}</div>${seg("n002."+k,cur.n002[k],[["si","Sí"],["no","No"],["na","N/A"]])}</div>`).join("")}</section>${entCard("002")}`}
+function vExt(){return `<h1>Levantamiento de extintores</h1><p class="lead">Cuestionario 3, hoja A.5. Marca lo que cumple.</p>
+ ${cur.ext.map((e,k)=>`<div class="ext"><div class="grid"><label class="f">Ubicación${inp(`ext.${k}.u`,e.u,"Ej. muro norte, junto a tablero")}</label><label class="f">Agente${inp(`ext.${k}.ag`,e.ag,"PQS ABC, CO₂")}</label><label class="f">Capacidad (kg)${inp(`ext.${k}.kg`,e.kg,"6","number")}</label></div>
+ <div class="chk">${EXTCHK.map(([c,l])=>`<label><input type="checkbox" data-chk="ext.${k}.${c}" ${e[c]?"checked":""}> ${l}</label>`).join("")}</div>
+ <div class="row" style="margin-top:8px;justify-content:space-between"><b>Extintor ${k+1}</b><button class="btn small danger" data-delext="${k}">Quitar</button></div></div>`).join("")||'<p class="empty">Sin extintores registrados.</p>'}
+ <div class="row"><button class="btn" data-addext="1">Agregar extintor</button></div>`}
+function vSen(){const c=calc(cur);return `<h1>Señalética · NOM-026 y NOM-003-SSPC</h1><p class="lead">Cuestionario 3, parte B.</p>
+ <section class="card" id="sec-sen"><h2>Levantamiento de señales</h2>
+ <p class="note">Requeridas: las que deben existir según el croquis. Existentes: las que encuentras en campo. Faltantes se calcula sola (requeridas − existentes).</p>
+ <div class="row" style="margin:8px 0 12px">${Object.entries(PROPUESTAS).map(([k,p])=>`<button type="button" class="btn small" data-prop="${k}">Cargar requeridas: ${esc(p.n)} (${p.r.reduce((a,b)=>a+b,0)})</button>`).join("")}</div>
+ <div class="tbl"><table><tr><th>Señal</th><th>Requeridas</th><th>Existentes</th><th class="r">Faltantes</th></tr>
+ ${SEN.map((s,k)=>{const x=cur.sen[k]||{},manual=String(x.r??"").trim()===""&&x.f;return `<tr><td>${esc(s)}</td><td style="width:84px">${inp(`sen.${k}.r`,x.r,"0","number")}</td><td style="width:84px">${inp(`sen.${k}.e`,x.e,"0","number")}</td><td class="r" style="width:70px"><b>${fmt(senFalt(x))}</b>${manual?'<br><span class="s">capturado</span>':''}</td></tr>`}).join("")}
+ <tr class="tot"><td>Total</td><td>${fmt(c.senR)}</td><td>${fmt(c.senE)}</td><td class="r">${fmt(c.senF)}</td></tr></table></div></section>
+ <section class="card" id="sec-n026"><h2>Lista por numeral (NOM-026)</h2>${N026.map(([n,t],k)=>`<div class="q"><div class="t"><span class="num">${n}</span>${esc(t)}</div>${seg("n026."+k,cur.n026[k],[["si","Sí"],["no","No"],["na","N/A"]])}</div>`).join("")}</section>${entCard("026")}`}
+function vDiag(){const c=calc(cur),d=cur.datos;
+ const pend=[];
+ PC.forEach((t,i)=>{if(cur.pc[i]==="no")pend.push(["Protección Civil",t.replace(/^¿|\?$/g,"")])});
+ N002.forEach(([n,t],i)=>{if(cur.n002[i]==="no")pend.push(["NOM-002 "+n,t])});
+ N026.forEach(([n,t],i)=>{if(cur.n026[i]==="no")pend.push(["NOM-026 "+n,t])});
+ const meter=x=>x.p==null?'<span class="s">Sin respuestas</span>':`<div class="meter"><i style="width:${x.p}%"></i></div><span class="s">${x.si} cumplen de ${x.si+x.no} evaluados</span>`;
+ return `<h1>Diagnóstico preliminar</h1><p class="lead">${esc(d.empresa||"Visita sin nombre")} · ${esc(d.centro||"")} · ${esc(d.fecha||"")}. Se genera solo con lo capturado.</p>
+ <div class="kpis">
+  <button type="button" class="kpi" data-goto="noms" data-anchor="sec-noms"><div class="k">NOMs que aplican</div><div class="v">${c.noms.length}</div><div class="s">${c.obl} obligaciones del patrón</div><span class="go">Ver detalle ›</span></button>
+  <button type="button" class="kpi" data-goto="incendio" data-anchor="sec-riesgo"><div class="k">Riesgo de incendio</div><div class="v">${c.datosInc?(c.alto?"Alto":"Ordinario"):"—"}</div><div class="s">NOM-002, suma ${fmt(c.suma,2)}</div><span class="go">Ver detalle ›</span></button>
+  <button type="button" class="kpi" data-goto="pipc" data-anchor="sec-mun"><div class="k">Riesgo municipal</div><div class="v">${c.munDatos?["Bajo","Medio","Alto"][c.mun]:"—"}</div><div class="s">Reglamento de Colima, art. 51</div><span class="go">Ver detalle ›</span></button>
+  <button type="button" class="kpi" data-goto="incendio" data-anchor="sec-areas"><div class="k">Extintores</div><div class="v">${c.exist} / ${c.reqNom}</div><div class="s">Existentes / requeridos NOM · municipal ${c.reqMun}</div><span class="go">Ver detalle ›</span></button>
+  <button type="button" class="kpi" data-goto="incendio" data-anchor="sec-n002"><div class="k">Cumplimiento NOM-002</div><div class="v">${c.c002.p==null?"—":c.c002.p+"%"}</div>${meter(c.c002)}<span class="go">Ver detalle ›</span></button>
+  <button type="button" class="kpi" data-goto="senales" data-anchor="sec-n026"><div class="k">Cumplimiento NOM-026</div><div class="v">${c.c026.p==null?"—":c.c026.p+"%"}</div>${meter(c.c026)}<span class="go">Ver detalle ›</span></button>
+  <button type="button" class="kpi" data-goto="pipc" data-anchor="sec-pipc"><div class="k">PIPC</div><div class="v">${c.cpc.p==null?"—":c.cpc.p+"%"}</div>${meter(c.cpc)}<span class="go">Ver detalle ›</span></button>
+  <button type="button" class="kpi" data-goto="senales" data-anchor="sec-sen"><div class="k">Señales faltantes</div><div class="v">${fmt(c.senF)}</div><div class="s">${fmt(c.senE)} existentes</div><span class="go">Ver detalle ›</span></button>
+ </div>
+ <section class="card"><h2>Avance por NOM</h2><div class="kpis" style="margin:0">${c.noms.map(n=>{const g=nomProgress(cur,c,n.k),to=COVERED[n.k]||("nom-"+n.k),an=n.k==="002"?"sec-n002":n.k==="026"?"sec-n026":"";
+  return `<button type="button" class="kpi" data-goto="${to}" data-anchor="${an}"><div class="k">${n.c.replace("-STPS","")}</div><div class="s">${esc(n.t)}</div><div class="v" style="font-size:24px">${g.p==null?"—":g.p+"%"}</div><div class="meter"><i style="width:${g.p||0}%"></i></div>${g.dev?'<span class="pill medio" style="margin-top:6px;align-self:flex-start">En desarrollo</span>':`<span class="s">${g.si} de ${g.si+g.no} evaluados</span>`}</button>`}).join("")}</div>
+ <p class="note">Promedio de avance: ${Math.round(c.noms.reduce((t,n)=>t+(nomProgress(cur,c,n.k).p||0),0)/Math.max(1,c.noms.length))}% en ${c.noms.length} normas.</p></section>
+ <section class="card"><h2>Normas aplicables y exposición a multas</h2><p class="note" style="margin-top:0">${BASE_NOMS.length} aplican a todo centro de trabajo y ${c.porResp} se activaron por respuestas; las coincidentes se cuentan una vez.</p><div class="tbl"><table><tr><th>NOM</th><th>Tema</th><th>Origen</th><th class="r">Oblig.</th><th class="r">Máximo</th></tr>
+ ${c.noms.map(n=>`<tr><td>${n.c}</td><td>${esc(n.t)}</td><td>${esc(n.src)}</td><td class="r">${n.o??"—"}</td><td class="r">${n.o?money(n.o*5000*UMA):"Evaluar"}</td></tr>`).join("")}
+ <tr class="tot"><td>Total</td><td>${c.noms.length} normas</td><td></td><td class="r">${c.obl}</td><td class="r">${money(c.max)}</td></tr></table></div>
+ <p class="note">Base: 250 UMA por obligación incumplida (${money(250*UMA)}). Máximo: 5,000 UMA (${money(5000*UMA)}) por obligación, art. 994 fr. V LFT. Se multiplica por trabajador afectado y se duplica en reincidencia (art. 992). Protección Civil municipal: hasta 10,000 UMA más clausura.</p></section>
+ <section class="card"><h2>Extintores</h2><p>Superficie considerada: ${fmt(c.supE,1)} m². Requeridos por NOM-002: <b>${c.reqNom}</b> (${c.alto?"riesgo alto, 1 por cada 200 m²":"riesgo ordinario, 1 por cada 300 m²"}). Por Reglamento municipal: <b>${c.reqMun}</b>. Existentes: <b>${c.exist}</b>${c.extMal?`, de los cuales <b>${c.extMal}</b> tienen observaciones`:""}.</p>
+ <p>Faltan por NOM: <b>${Math.max(0,c.reqNom-c.exist)}</b>. La cantidad final se valida por distancia de recorrido y con la Coordinación Municipal de Protección Civil.</p></section>
+ ${(()=>{const f=faltantes(cur);return `<section class="card"><h2>Datos por completar: ${f.length}</h2>${f.length?`<p class="note" style="margin-top:0">Para la siguiente visita. El diagnóstico se ajusta al capturarlos.</p><ul class="pend">${f.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:'<p class="empty">Todo capturado.</p>'}</section>`})()}
+ <section class="card"><h2>Pendientes detectados: ${pend.length}</h2>${pend.length?`<ul class="pend">${pend.map(([a,t])=>`<li><b>${esc(a)}.</b> ${esc(t)}</li>`).join("")}</ul>`:'<p class="empty">Sin pendientes marcados.</p>'}</section>
+ <section class="card noprint"><div class="row">${PREVIEW?'<span class="note">En la versión instalada aquí aparecen «Descargar PDF» y «Enviar a la base de datos».</span>':'<button class="btn" data-print="1">Descargar PDF</button><button class="btn ghost" data-sync="1">Enviar a la base de datos</button>'}</div></section>`}
+
+// ---------- eventos ----------
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.set){const cur_=getp(b.dataset.set);setp(b.dataset.set,cur_===b.dataset.v?undefined:b.dataset.v);rerenderKeep();return}
+  if(b.id==="tabL"||b.id==="tabR"){const n=$("#steps");n.scrollBy({left:(b.id==="tabR"?1:-1)*n.clientWidth*0.8});return}
+  if(b.dataset.step){step=b.dataset.step;render();window.scrollTo(0,0);return}
+  if(b.dataset.goto){step=b.dataset.goto;render();const t=document.getElementById(b.dataset.anchor);if(t){t.scrollIntoView({block:"start"});t.classList.add("flash")}else window.scrollTo(0,0);return}
+  if(b.dataset.home){cur=null;render();return}
+  if(b.dataset.new){newVisit(false);return}
+  if(b.dataset.sample){newVisit(true);return}
+  if(b.dataset.open){open(b.dataset.open);return}
+  if(b.dataset.ctrl){cur=visits.find(v=>v.id===b.dataset.ctrl);step="control";render();window.scrollTo(0,0);return}
+  if(b.dataset.del){if(b.dataset.confirm){const dv=b.dataset.del;fotosDe(dv).then(L=>L.forEach(f=>fdel(f.id))).catch(()=>{});delete FDB.cache[dv];visits=visits.filter(v=>v.id!==dv);persist();render()}else{b.dataset.confirm="1";b.textContent="Confirmar borrado"}return}
+  if(b.dataset.prop){const p=PROPUESTAS[b.dataset.prop];p.r.forEach((n,k)=>{cur.sen[k]=cur.sen[k]||{};cur.sen[k].r=String(n)});cur.mod=new Date().toISOString();persist();rerenderKeep();return}
+  if(b.dataset.fdel){if(b.dataset.confirm){const id=b.dataset.fdel;fdel(id).then(()=>{delete FDB.cache[cur.id];if(FDB.urls[id]){URL.revokeObjectURL(FDB.urls[id]);delete FDB.urls[id]}fotoMsg="";rerenderKeep()})}else{b.dataset.confirm="1";b.textContent="Confirmar"}return}
+  if(b.dataset.addarea){cur.areas.push({n:"",m2:"",clase:"A",ex:""});persist();rerenderKeep();return}
+  if(b.dataset.delarea){cur.areas.splice(+b.dataset.delarea,1);persist();rerenderKeep();return}
+  if(b.dataset.addext){cur.ext.push({u:"",ag:"PQS ABC",kg:""});persist();rerenderKeep();return}
+  if(b.dataset.delext){cur.ext.splice(+b.dataset.delext,1);persist();rerenderKeep();return}
+  if(b.dataset.print){window.print();return}
+  if(b.id==="prev"||b.id==="next"){const ST=steps();const i=ST.findIndex(s=>s[0]===step);const j=b.id==="next"?Math.min(ST.length-1,i+1):Math.max(0,i-1);
+    if(b.id==="next"&&i===ST.length-1){cur=null;render();return}step=ST[j][0];render();window.scrollTo(0,0)}
+});
+document.addEventListener("input",e=>{const t=e.target;if(t.dataset.in){setp(t.dataset.in,t.value);if(/^(inc|mun|areas|sen|datos\.(construida|trab))/.test(t.dataset.in))scheduleCalc()}});
+document.addEventListener("change",e=>{const t=e.target;if(t.dataset.chk){setp(t.dataset.chk,t.checked);if(t.dataset.chk.startsWith("ent."))rerenderKeep()}
+  if(t.dataset.foto&&t.files&&t.files.length){addFotos(t.dataset.foto,[...t.files]);t.value=""}
+  if(t.dataset.fnota){const id=t.dataset.fnota;fotosDe(cur.id).then(L=>{const f=L.find(x=>x.id===id);if(f){f.nota=t.value;fput(f)}})}});
+let calcT;function scheduleCalc(){clearTimeout(calcT);calcT=setTimeout(rerenderKeep,700)}
+function rerenderKeep(){const a=document.activeElement,id=a&&a.id,pos=a&&a.selectionStart,y=window.scrollY;render();window.scrollTo(0,y);if(id){const n=document.getElementById(id);if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(_){}}}}
+render();
+document.getElementById("steps").addEventListener("scroll",()=>arrState(),{passive:true});window.addEventListener("resize",()=>arrState());
+</script>
