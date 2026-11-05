@@ -1,5 +1,8 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Diagnóstico 1 ENTRE 1000</title>
 <meta name="claude:viewport-fit-sides" content="cover">
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#002060"><link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Source+Sans+3:wght@400;600;700&display=swap">
 <style>
@@ -126,7 +129,7 @@ details.help summary{cursor:pointer;font-weight:700;color:var(--navy)}
 </div></div>
 
 <script>
-const PREVIEW = true; // en la versión de GitHub: false (habilita PDF y modo sin internet)
+const PREVIEW = false;
 const UMA = 117.31;
 const BASE_NOMS = ["001","002","019","025","026","030","035"];
 const NOMS = {
@@ -404,7 +407,7 @@ function renderHome(){
   <section class="card"><div class="row"><button class="btn" data-new="1">Nueva visita</button><button class="btn ghost" data-sample="1">Abrir visita de ejemplo</button></div>
   <div class="row" style="margin-top:10px"><button class="btn small ghost" data-export="1">Exportar respaldo</button><button class="btn small ghost" data-import="1">Importar respaldo</button><input type="file" id="impFile" accept=".json,application/json" hidden></div>
   <p class="note" id="bkMsg">${esc(bkMsg)}</p>
-  ${PREVIEW?'<p class="note">Versión de prueba. En la versión instalada desde GitHub se agregan: descarga del diagnóstico en PDF, uso sin internet y envío a Google Sheets.</p>':''}</section>
+  </section>
   <section class="card"><h2>Visitas en este equipo</h2>${visits.length?visits.map(v=>`<div class="visit"><div><b>${esc(v.datos.empresa||"Visita sin nombre")}${v.ejemplo?' <span class="pill na">Ejemplo</span>':''}</b><small>${esc(v.datos.centro||"")} · ${esc(v.datos.fecha||"")}</small></div><div class="row"><button class="btn small" data-open="${v.id}">Abrir</button><button class="btn small ghost" data-ctrl="${v.id}">Control</button><button class="btn small danger" data-del="${v.id}">Borrar</button></div></div>`).join(""):'<p class="empty">Todavía no hay visitas. Toca «Nueva visita» o abre el ejemplo para ver cómo funciona.</p>'}</section>`;
 }
 function vDatos(){const d=cur.datos,F=(k,l,ph,t)=>`<label class="f">${l}${inp("datos."+k,d[k],ph,t)}</label>`;
@@ -496,8 +499,32 @@ function vDiag(){const c=calc(cur),d=cur.datos;
  <p>Faltan por NOM: <b>${Math.max(0,c.reqNom-c.exist)}</b>. La cantidad final se valida por distancia de recorrido y con la Coordinación Municipal de Protección Civil.</p></section>
  ${(()=>{const f=faltantes(cur);return `<section class="card"><h2>Datos por completar: ${f.length}</h2>${f.length?`<p class="note" style="margin-top:0">Para la siguiente visita. El diagnóstico se ajusta al capturarlos.</p><ul class="pend">${f.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:'<p class="empty">Todo capturado.</p>'}</section>`})()}
  <section class="card"><h2>Pendientes detectados: ${pend.length}</h2>${pend.length?`<ul class="pend">${pend.map(([a,t])=>`<li><b>${esc(a)}.</b> ${esc(t)}</li>`).join("")}</ul>`:'<p class="empty">Sin pendientes marcados.</p>'}</section>
- <section class="card noprint"><div class="row">${PREVIEW?'<span class="note">En la versión instalada aquí aparecen «Descargar PDF» y «Enviar a la base de datos».</span>':'<button class="btn" data-print="1">Descargar PDF</button><button class="btn ghost" data-sync="1">Enviar a la base de datos</button>'}</div></section>`}
+ <section class="card noprint"><div class="row">${PREVIEW?'<span class="note">En la versión instalada aquí aparecen «Descargar PDF» y «Enviar a la base de datos».</span>':'<button class="btn" data-print="1">Descargar PDF</button><button class="btn ghost" data-sync="1">Enviar a Google Sheets</button>'}</div><p class="note">PDF: en la ventana que se abre, en «Destino» elige «Guardar como PDF».</p><p class="note" id="syncMsg">${esc(syncMsg)}</p>
+ <details class="help" style="margin-top:10px"><summary>Configurar Google Sheets</summary><p class="note">Pega aquí el enlace de la aplicación web de Google Apps Script (termina en <b>/exec</b>). Se guarda en este equipo.</p><div class="row"><input id="sheetUrl" placeholder="https://script.google.com/macros/s/…/exec" value="${esc(sheetUrl())}" style="flex:1;min-width:200px"><button class="btn small" data-seturl="1">Guardar enlace</button></div></details></section>`}
 
+// ---------- Google Sheets ----------
+const SHEET_KEY="e1000_sheets_url";
+function sheetUrl(){try{return localStorage.getItem(SHEET_KEY)||""}catch(e){return ""}}
+let syncMsg="";
+function setSync(m){syncMsg=m;const e=document.getElementById("syncMsg");if(e)e.textContent=m}
+async function syncSheets(){const url=sheetUrl();
+ if(!/^https:\/\/script\.google\.com\/.+\/exec$/.test(url)){setSync("Falta configurar Google Sheets: abre «Configurar Google Sheets», pega el enlace y toca «Guardar enlace».");return}
+ if(!navigator.onLine){setSync("Sin internet. Vuelve a tocar «Enviar a Google Sheets» cuando tengas señal.");return}
+ const c=calc(cur),d=cur.datos,pend=[];
+ PC.forEach((t,i)=>{if(cur.pc[i]==="no")pend.push("Protección Civil: "+t.replace(/^¿|\?$/g,""))});
+ N002.forEach(([n,t],i)=>{if(cur.n002[i]==="no")pend.push("NOM-002 "+n+": "+t)});
+ N026.forEach(([n,t],i)=>{if(cur.n026[i]==="no")pend.push("NOM-026 "+n+": "+t)});
+ const falt=faltantes(cur);
+ const row={enviado:new Date().toISOString(),id:cur.id,empresa:d.empresa||"",centro:d.centro||"",fecha:d.fecha||"",
+  riesgo:c.datosInc?(c.alto?"Alto":"Ordinario"):"",noms:c.noms.map(n=>n.c).join(", "),obligaciones:c.obl,
+  extintores_nom:c.reqNom,extintores_municipio:c.reqMun,extintores_existentes:c.exist,extintores_faltan:Math.max(0,c.reqNom-c.exist),
+  pendientes:pend.length,detalle_pendientes:pend.join(" | "),datos_por_completar:falt.length,detalle_datos:falt.join(" | ")};
+ setSync("Enviando…");
+ try{await fetch(url,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(row)});
+  cur.enviado=row.enviado;persist();setSync("Enviado a Google Sheets ("+new Date().toLocaleString("es-MX")+"). Revisa la hoja para confirmar. Si vuelves a enviar la misma visita, se actualiza su fila.")}
+ catch(e){setSync("No se pudo enviar: "+e.message)}}
+// ---------- uso sin internet ----------
+if("serviceWorker" in navigator&&location.protocol==="https:"&&/github\.io$/.test(location.hostname)){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{})})}
 // ---------- eventos ----------
 document.addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b)return;
@@ -519,7 +546,9 @@ document.addEventListener("click",e=>{
   if(b.dataset.delarea){cur.areas.splice(+b.dataset.delarea,1);persist();rerenderKeep();return}
   if(b.dataset.addext){cur.ext.push({u:"",ag:"PQS ABC",kg:""});persist();rerenderKeep();return}
   if(b.dataset.delext){cur.ext.splice(+b.dataset.delext,1);persist();rerenderKeep();return}
-  if(b.dataset.print){window.print();return}
+  if(b.dataset.print){const t=document.title;document.title=["Diagnostico",cur&&cur.datos.empresa,cur&&cur.datos.fecha].filter(Boolean).join(" - ");window.print();setTimeout(()=>{document.title=t},1500);return}
+  if(b.dataset.sync){syncSheets();return}
+  if(b.dataset.seturl){const v=(document.getElementById("sheetUrl")||{}).value||"";try{localStorage.setItem(SHEET_KEY,v.trim())}catch(e){}setSync(v.trim()?"Enlace guardado. Ya puedes tocar «Enviar a Google Sheets».":"Enlace borrado.");return}
   if(b.id==="prev"||b.id==="next"){const ST=steps();const i=ST.findIndex(s=>s[0]===step);const j=b.id==="next"?Math.min(ST.length-1,i+1):Math.max(0,i-1);
     if(b.id==="next"&&i===ST.length-1){cur=null;render();return}step=ST[j][0];render();window.scrollTo(0,0)}
 });
