@@ -298,6 +298,25 @@ const FDB={db:null,cache:{},urls:{}};
 function fdb(){return FDB.db?Promise.resolve(FDB.db):new Promise((ok,ko)=>{try{const r=indexedDB.open("e1000_fotos",1);r.onupgradeneeded=()=>{const s=r.result.createObjectStore("fotos",{keyPath:"id"});s.createIndex("visit","visit")};r.onsuccess=()=>{FDB.db=r.result;ok(FDB.db)};r.onerror=()=>ko(r.error)}catch(e){ko(e)}})}
 async function fotosDe(vid){if(FDB.cache[vid])return FDB.cache[vid];const db=await fdb();return new Promise(ok=>{const q=db.transaction("fotos").objectStore("fotos").index("visit").getAll(vid);q.onsuccess=()=>{FDB.cache[vid]=q.result.sort((a,b)=>a.fecha<b.fecha?-1:1);ok(FDB.cache[vid])};q.onerror=()=>ok([])})}
 async function fput(f){const db=await fdb();await new Promise((ok,ko)=>{const t=db.transaction("fotos","readwrite");t.objectStore("fotos").put(f);t.oncomplete=ok;t.onerror=()=>ko(t.error)})}
+let bkMsg="Respaldo: descarga un archivo con todas las visitas y fotos de este equipo, para pasarlas a otro equipo o a otra versión de la app.";
+function setBk(m){bkMsg=m;const e=document.getElementById("bkMsg");if(e)e.textContent=m}
+const fromDataURL=u=>{const [h,d]=u.split(","),m=(h.match(/data:([^;]+)/)||[])[1]||"image/jpeg",bin=atob(d),arr=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);return new Blob([arr],{type:m})};
+const toDataURL=b=>new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>ko(r.error);r.readAsDataURL(b)});
+async function exportBackup(){try{setBk("Preparando respaldo…");const fotos=[];
+ for(const v of visits){let L=[];try{L=await fotosDe(v.id)}catch(e){}for(const f of L){const o={...f};o.blob=await toDataURL(f.blob);fotos.push(o)}}
+ const data=JSON.stringify({app:"e1000-diagnostico",version:1,fecha:new Date().toISOString(),visitas:visits,fotos});
+ const name="respaldo_diagnostico_"+new Date().toISOString().slice(0,10)+".json";
+ let dl=null;try{if(window.claude&&window.claude.use)dl=await window.claude.use("downloads")}catch(e){}
+ if(dl){try{await dl.save({filename:name,data:new Blob([data],{type:"application/json"})});setBk(`Respaldo listo: ${visits.length} visita(s) y ${fotos.length} foto(s).`)}catch(e){setBk("No se descargó el respaldo.")}return}
+ const u=URL.createObjectURL(new Blob([data],{type:"application/json"})),a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);
+ setBk(`Respaldo descargado: ${visits.length} visita(s) y ${fotos.length} foto(s).`)}catch(e){setBk("No se pudo crear el respaldo: "+e.message)}}
+async function importBackup(file){try{setBk("Leyendo respaldo…");const j=JSON.parse(await file.text());
+ if(j.app!=="e1000-diagnostico"||!Array.isArray(j.visitas))throw new Error("el archivo no es un respaldo de esta app");
+ let nv=0,rv=0,nf=0;
+ for(const v of j.visitas){if(!v||!v.id)continue;const i=visits.findIndex(x=>x.id===v.id);if(i>=0){visits[i]=v;rv++}else{visits.push(v);nv++}}
+ persist();
+ for(const f of (j.fotos||[])){try{const b=fromDataURL(f.blob);await fput({...f,blob:b});delete FDB.cache[f.visit];nf++}catch(e){}}
+ render();setBk(`Respaldo importado: ${nv} visita(s) nueva(s), ${rv} actualizada(s) y ${nf} foto(s).`)}catch(e){setBk("No se pudo importar: "+e.message)}}
 async function fdel(id){const db=await fdb();await new Promise(ok=>{const t=db.transaction("fotos","readwrite");t.objectStore("fotos").delete(id);t.oncomplete=ok;t.onerror=ok})}
 function shrink(file,max=1600,q=0.72){return new Promise((ok,ko)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?ok({blob:b,w:c.width,h:c.height}):ko(new Error("No se pudo comprimir")),"image/jpeg",q)};im.onerror=()=>{URL.revokeObjectURL(u);ko(new Error("Formato no compatible"))};im.src=u})}
 function furl(f){return FDB.urls[f.id]||(FDB.urls[f.id]=URL.createObjectURL(f.blob))}
@@ -383,6 +402,8 @@ function renderHome(){
   $("#main").innerHTML=`<h1>Diagnóstico STPS y Protección Civil</h1>
   <p class="lead">Cuestionarios 1 y 3 en campo, con diagnóstico automático al terminar. Cada visita se guarda en este equipo.</p>
   <section class="card"><div class="row"><button class="btn" data-new="1">Nueva visita</button><button class="btn ghost" data-sample="1">Abrir visita de ejemplo</button></div>
+  <div class="row" style="margin-top:10px"><button class="btn small ghost" data-export="1">Exportar respaldo</button><button class="btn small ghost" data-import="1">Importar respaldo</button><input type="file" id="impFile" accept=".json,application/json" hidden></div>
+  <p class="note" id="bkMsg">${esc(bkMsg)}</p>
   ${PREVIEW?'<p class="note">Versión de prueba. En la versión instalada desde GitHub se agregan: descarga del diagnóstico en PDF, uso sin internet y envío a Google Sheets.</p>':''}</section>
   <section class="card"><h2>Visitas en este equipo</h2>${visits.length?visits.map(v=>`<div class="visit"><div><b>${esc(v.datos.empresa||"Visita sin nombre")}${v.ejemplo?' <span class="pill na">Ejemplo</span>':''}</b><small>${esc(v.datos.centro||"")} · ${esc(v.datos.fecha||"")}</small></div><div class="row"><button class="btn small" data-open="${v.id}">Abrir</button><button class="btn small ghost" data-ctrl="${v.id}">Control</button><button class="btn small danger" data-del="${v.id}">Borrar</button></div></div>`).join(""):'<p class="empty">Todavía no hay visitas. Toca «Nueva visita» o abre el ejemplo para ver cómo funciona.</p>'}</section>`;
 }
@@ -485,6 +506,8 @@ document.addEventListener("click",e=>{
   if(b.dataset.step){step=b.dataset.step;render();window.scrollTo(0,0);return}
   if(b.dataset.goto){step=b.dataset.goto;render();const t=document.getElementById(b.dataset.anchor);if(t){t.scrollIntoView({block:"start"});t.classList.add("flash")}else window.scrollTo(0,0);return}
   if(b.dataset.home){cur=null;render();return}
+  if(b.dataset.export){exportBackup();return}
+  if(b.dataset.import){const f=document.getElementById("impFile");if(f)f.click();return}
   if(b.dataset.new){newVisit(false);return}
   if(b.dataset.sample){newVisit(true);return}
   if(b.dataset.open){open(b.dataset.open);return}
@@ -501,7 +524,7 @@ document.addEventListener("click",e=>{
     if(b.id==="next"&&i===ST.length-1){cur=null;render();return}step=ST[j][0];render();window.scrollTo(0,0)}
 });
 document.addEventListener("input",e=>{const t=e.target;if(t.dataset.in){setp(t.dataset.in,t.value);if(/^(inc|mun|areas|sen|datos\.(construida|trab))/.test(t.dataset.in))scheduleCalc()}});
-document.addEventListener("change",e=>{const t=e.target;if(t.dataset.chk){setp(t.dataset.chk,t.checked);if(t.dataset.chk.startsWith("ent."))rerenderKeep()}
+document.addEventListener("change",e=>{const t=e.target;if(t.id==="impFile"&&t.files&&t.files[0]){importBackup(t.files[0]);t.value="";return}if(t.dataset.chk){setp(t.dataset.chk,t.checked);if(t.dataset.chk.startsWith("ent."))rerenderKeep()}
   if(t.dataset.foto&&t.files&&t.files.length){addFotos(t.dataset.foto,[...t.files]);t.value=""}
   if(t.dataset.fnota){const id=t.dataset.fnota;fotosDe(cur.id).then(L=>{const f=L.find(x=>x.id===id);if(f){f.nota=t.value;fput(f)}})}});
 let calcT;function scheduleCalc(){clearTimeout(calcT);calcT=setTimeout(rerenderKeep,700)}
