@@ -379,7 +379,7 @@ function munRiesgo(c){const L=["Bajo","Medio","Alto"];
  if(c.munModo==="nocargado")return {v:"Por verificar",s:"Reglamento de "+c.munN+" no cargado"};
  return {v:"—",s:"Selecciona el municipio en Datos"}}
 function munExtTxt(c){
- if(c.munModo==="tabla")return `por Reglamento de Colima (arts. 52 a 54): <b>${c.reqMun}</b>`;
+ if(c.munModo==="tabla")return `por Reglamento de Colima (arts. 52 a 54): <b>${c.reqMun}</b>. La Coordinación Municipal valida la cantidad final en su visita (art. 74): recabar su visto bueno por escrito`;
  if(c.munModo==="referencia")return `Reglamento de Villa de Álvarez (art. 60 BIS fr. I): «un extintor por cada 20 metros», sin definir la unidad; se aplica la NOM-002 (<b>${c.reqNom}</b>). Por verificar con la Dirección Municipal de Protección Civil`;
  if(c.munModo==="nocargado")return `Reglamento municipal de ${esc(c.munN)}: por verificar (no cargado)`;
  return "Reglamento municipal: selecciona el municipio en Datos"}
