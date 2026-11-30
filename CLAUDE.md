@@ -24,13 +24,26 @@ App web de 1 ENTRE 1000 Grupo Consultor para levantar en campo (celular o comput
 - **PDF**: `window.print()`; el usuario elige «Guardar como PDF». No incluye fotos.
 - **Google Sheets**: POST `no-cors` con el resumen (16 columnas, sin fotos) a la URL `/exec` que el usuario guarda en la app. Actualiza la fila si el `id` ya existe.
 
+## Reglamento municipal según municipio (fase 1, 30-11-2026)
+
+- «Municipio del domicilio» es una lista de los 10 municipios de Colima (`MUNICIPIOS`). Se guarda como texto, igual que antes; `munNombre()` reconoce lo capturado antes (sin acentos, «La Villa», «…, Colima»). Si no lo reconoce, lo muestra «(capturado; elige de la lista)» sin borrarlo.
+- Catálogo `REGL` solo con reglamentos verificados en su texto oficial. `calc().munModo`:
+  - `tabla` (Colima): Tabla 1 art. 51; extintores arts. 52 a 54 (son obligatorios en Colima: Pablo decidió mostrarlos con su numeral; la tarjeta principal usa la NOM-002); simulacros art. 47; multa art. 82.
+  - `referencia` (Villa de Álvarez, P.O. núm. 72, supl. 5, 22-10-2022): no tiene clasificación de riesgo; por decisión de Pablo se muestra la Tabla 1 de Colima como **referencia (criterio del consultor)**, que en documentos para la autoridad va en Anexo. Extintores: art. 60 BIS fr. I dice «20 metros» sin unidad → se aplica la NOM-002, por verificar con la Dirección de PC. Simulacros art. 27 b (2 al año). Multa art. 70 fr. III (20 a 500 UMA).
+  - `nocargado` (otros 8 municipios) y `sin` (no elegido): «Por verificar»; nunca se usa la tabla de otro municipio.
+- Entregables del PIPC: los renglones 12 (simulacros) y 14 (trámite) cambian de texto según municipio (`entList`); los índices no cambian, así que las marcas guardadas se conservan.
+- Sólidos combustibles se capturan sin mobiliario; el mobiliario se suma aparte a 60 kg por trabajador (NOM-002, A.1.3 c) con desglose visible.
+
 ## Estado (noviembre 2026)
 
 Hecho: captura completa, diagnóstico automático, control de entregables, fotos, exportar/importar respaldo, PDF, uso sin internet, envío a Google Sheets (configurado y probado el 30-11-2026: hoja «Diagnóstico 1 ENTRE 1000», pestaña «Visitas», cuenta unoentremil.grupoconsultor@gmail.com; el enlace `/exec` no se guarda en el repositorio).
 
 Pendiente:
 1. **Revisar captura de ALO Anuncios Luminosos (26-11-2026)**: el campo «colindancias» trae el RFC (¿etiqueta poco clara?); dos alturas distintas (datos 7 m, municipal 9 m); el respaldo no trae fotos; en Sheets salió extintores NOM = 3 contra municipio = 65 y 222 obligaciones (revisar superficie capturada). Confirmar con Pablo si son errores de captura o de diseño del formulario.
-2. Ideas no aprobadas aún (consultar antes): PDF con fotos; sincronización entre equipos sin respaldo manual.
+2. **Fase 2, Villa de Álvarez art. 60 BIS (fr. II a XII)**: botiquín, iluminación de emergencia, colores de tuberías, gas LP 30 kg, detectores (solo hoteles, centros comerciales, moteles y centros de rehabilitación), albercas, DEA (más de 250 fijos o 500 flotantes, o actividad con riesgo alto de paro cardiaco), sistema fijo en plazas de más de 10 locales. Son preguntas nuevas: revisarlas una por una con Pablo antes de programarlas. Solo aplican en Villa de Álvarez.
+3. **Otros municipios**: cargar su reglamento cuando haya clientes ahí, verificado en el texto oficial.
+4. **Normatividad en PDF**: Pablo descargará NOMs, LFT, RFSST, LGPC, Ley PC Colima y reglamentos municipales a `01. DOCUMENTOS\Normatividad` para verificar contra el texto oficial.
+5. Ideas no aprobadas aún (consultar antes): PDF con fotos; sincronización entre equipos sin respaldo manual.
 
 ## Reglas de trabajo con Pablo
 
