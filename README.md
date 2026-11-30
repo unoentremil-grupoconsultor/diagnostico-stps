@@ -16,7 +16,7 @@ App para capturar en campo los cuestionarios de diagnóstico (STPS y Protección
 2. Menú **Extensiones → Apps Script**. Borrar lo que aparece y pegar el contenido de `google-sheets/Codigo.gs`. Guardar.
 3. Botón **Implementar → Nueva implementación** → tipo **Aplicación web**.
    - Ejecutar como: **Yo**.
-   - Quién tiene acceso: **Cualquier persona**.
-   - **Implementar** y autorizar con la cuenta de Google.
-4. Copiar el enlace que termina en `/exec`.
-5. En la app: abrir una visita → Diagnóstico → «Configurar Google Sheets» → pegar el enlace → «Guardar enlace».
+   - Quién tiene acceso: **Cualquier usuario** (no «Cualquier usuario con una cuenta de Google»).
+   - **Implementar** → **Autorizar acceso** → elegir la cuenta. Si sale «Google no ha verificado esta app»: **Configuración avanzada** (Advanced) → **Ir a … (no seguro)** → **Permitir/Continue**. Es normal: el script es propio.
+4. Copiar el enlace de **Aplicación web → URL** (termina en `/exec`; no el «ID de implementación»).
+5. En la app: abrir una visita → Diagnóstico → «Configurar Google Sheets» → pegar el enlace → «Guardar enlace». Se guarda por equipo: repetirlo en cada celular o computadora.

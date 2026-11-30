@@ -3,7 +3,7 @@
 App web de 1 ENTRE 1000 Grupo Consultor para levantar en campo (celular o computadora) el diagnóstico de cumplimiento STPS y Protección Civil de un centro de trabajo, y obtener el diagnóstico preliminar al terminar.
 
 - **Publicada en:** https://unoentremil-grupoconsultor.github.io/diagnostico-stps/ (GitHub Pages, rama `main`, carpeta raíz).
-- **Dueño:** Pablo H. Carvajal Saucedo (Director General). No es programador: explícale en lenguaje sencillo, paso a paso, y dile qué cambia para él antes de hacerlo.
+- **Dueño:** Pablo H. Carvajal Saucedo (Director General). No es programador: explícale en lenguaje sencillo, paso a paso, diciendo **dónde está cada botón en pantalla** (qué ventana, qué esquina, qué texto exacto), y dile qué cambia para él antes de hacerlo.
 
 ## Archivos
 
@@ -26,12 +26,11 @@ App web de 1 ENTRE 1000 Grupo Consultor para levantar en campo (celular o comput
 
 ## Estado (noviembre 2026)
 
-Hecho: captura completa, diagnóstico automático, control de entregables, fotos, exportar/importar respaldo, PDF, uso sin internet, envío a Google Sheets (lado app).
+Hecho: captura completa, diagnóstico automático, control de entregables, fotos, exportar/importar respaldo, PDF, uso sin internet, envío a Google Sheets (configurado y probado el 30-11-2026: hoja «Diagnóstico 1 ENTRE 1000», pestaña «Visitas», cuenta unoentremil.grupoconsultor@gmail.com; el enlace `/exec` no se guarda en el repositorio).
 
 Pendiente:
-1. **Google Sheets**: falta que Pablo cree la hoja, pegue `Codigo.gs`, implemente como aplicación web y guarde el enlace. Acompañarlo paso a paso.
-2. **Revisar captura de ALO Anuncios Luminosos (26-11-2026)**: el campo «colindancias» trae el RFC (¿etiqueta poco clara?); dos alturas distintas (datos 7 m, municipal 9 m); el respaldo no trae fotos. Confirmar con Pablo si son errores de captura o de diseño del formulario.
-3. Ideas no aprobadas aún (consultar antes): PDF con fotos; sincronización entre equipos sin respaldo manual.
+1. **Revisar captura de ALO Anuncios Luminosos (26-11-2026)**: el campo «colindancias» trae el RFC (¿etiqueta poco clara?); dos alturas distintas (datos 7 m, municipal 9 m); el respaldo no trae fotos; en Sheets salió extintores NOM = 3 contra municipio = 65 y 222 obligaciones (revisar superficie capturada). Confirmar con Pablo si son errores de captura o de diseño del formulario.
+2. Ideas no aprobadas aún (consultar antes): PDF con fotos; sincronización entre equipos sin respaldo manual.
 
 ## Reglas de trabajo con Pablo
 
