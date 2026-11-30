@@ -293,6 +293,7 @@ function faltantes(v){
   if(R)[["gaslp","gas LP"],["liqinf","líquidos inflamables"],["liqcomb","líquidos combustibles"],["solidos","sólidos combustibles"],["personas","personas en el lugar"]].forEach(([k,l])=>{if(vac(m[k]))out.push("Riesgo municipal: "+l)});
   const sinR=(o,n)=>n-Object.keys(o||{}).filter(k=>o[k]).length;
   const a=sinR(v.q1,Q1.length),b=sinR(v.pc,PC.length),c=sinR(v.n002,N002.length),e=sinR(v.n026,N026.length);
+  if(munN==="Villa de Álvarez"){const x=vdaEval(v).sinR;if(x)out.push(`Villa de Álvarez 60 BIS: ${x} preguntas sin responder`)}
   if(a)out.push(`Detección de NOMs: ${a} preguntas sin responder`);if(b)out.push(`PIPC: ${b} preguntas sin responder`);
   if(c)out.push(`NOM-002: ${c} numerales sin responder`);if(e)out.push(`NOM-026: ${e} numerales sin responder`);
   if(v.areas.some(x=>vac(x.m2)))out.push("Áreas: falta superficie en alguna área");
@@ -384,6 +385,41 @@ function munExtTxt(c){
  if(c.munModo==="nocargado")return `Reglamento municipal de ${esc(c.munN)}: por verificar (no cargado)`;
  return "Reglamento municipal: selecciona el municipio en Datos"}
 function munExtSheet(c){return c.munModo==="tabla"?c.reqMun:c.munModo==="referencia"?c.reqNom+" (NOM-002; art. 60 BIS por verificar)":"Por verificar"}
+// ---------- Villa de Álvarez, art. 60 BIS (P.O. 22-10-2022). Fr. I se cubre con la NOM-002 ----------
+// Requisitos evaluados: cuentan en el % solo si su condición se cumple. Las demás son preguntas de condición.
+const VDA_REQ=[
+ {k:"fijo",fr:"II",t:"¿Tiene sistema fijo contra incendio a base de agua?",p:"Sistema fijo contra incendio a base de agua (plaza comercial de más de 10 locales)",ok:a=>a.plaza==="si"},
+ {k:"botiquin",fr:"III",t:"¿Tiene botiquín de primeros auxilios?",p:"Botiquín de primeros auxilios",ok:()=>true},
+ {k:"senal",fr:"IV",t:"¿Tiene señalizados los extintores, el botiquín, las rutas de evacuación, las salidas de emergencia y el punto de reunión?",p:"Señalización de extintores, botiquín, rutas de evacuación, salidas de emergencia y punto de reunión",ok:()=>true},
+ {k:"ilum",fr:"V",t:"¿Tiene iluminación de emergencia y/o planta de luz?",p:"Iluminación de emergencia y/o planta de luz",ok:()=>true},
+ {k:"tubcolor",fr:"VI",t:"¿Están pintadas con su color de seguridad (rojo contra incendio, amarillo fluidos peligrosos, verde bajo riesgo)?",p:"Tuberías con color de seguridad (rojo, amarillo, verde)",ok:a=>a.tubvista==="si"},
+ {k:"gassuj",fr:"VII",t:"¿Todos los tanques o cilindros de gas LP están sujetos a un objeto firme?",p:"Tanques de gas LP de 30 kg sujetos a un objeto firme",ok:a=>a.gas==="si"&&a.gas30==="si"},
+ {k:"detect",fr:"VIII",t:"¿Tiene detectores de humo y de gas?",p:"Detectores de humo y de gas (hotel, centro comercial, motel o centro de rehabilitación)",ok:a=>a.giro==="si"},
+ {k:"antid",fr:"IX",t:"¿Hay material o cintas antiderrapantes alrededor de la alberca?",p:"Material o cintas antiderrapantes alrededor de la alberca",ok:a=>a.alberca==="si"},
+ {k:"letreros",fr:"X",t:"¿Tiene letreros con horario de uso, profundidad y reglas para bañistas?",p:"Letreros de la alberca con horario, profundidad y reglas",ok:a=>a.alberca==="si"},
+ {k:"salva",fr:"XI",t:"¿Tiene al menos un salvavidas con certificación vigente en rescate acuático?",p:"Salvavidas con certificación vigente en rescate acuático",ok:a=>a.alberca==="si"&&a.alb50==="si"},
+ {k:"dea",fr:"XII",t:"¿Tiene desfibrilador (DEA) visible, en gabinete de apertura rápida y señalizado?",p:"Desfibrilador (DEA) visible, en gabinete de apertura rápida y señalizado",ok:a=>num(a.fijos)>250||num(a.flot)>500||a.paro==="si"}];
+function vdaEval(v){const a=v.vda||{};let si=0,no=0;const pend=[],sug=[];
+ VDA_REQ.forEach(r=>{if(!r.ok(a))return;if(a[r.k]==="si")si++;if(a[r.k]==="no"){no++;pend.push(["Reglamento VdA 60 BIS fr. "+r.fr,r.p])}});
+ if(a.gas==="si"&&a.gas30==="no"&&a.gassuj==="no")sug.push("Sujetar a un objeto firme todos los cilindros de gas LP, sin importar su capacidad (criterio del consultor: la fr. VII solo menciona los de 30 kg).");
+ const vis=["plaza","tubvista","gas","giro","alberca","paro"].concat(a.gas==="si"?["gas30"]:[]).concat(a.alberca==="si"?["alb50"]:[]).concat(VDA_REQ.filter(r=>r.ok(a)).map(r=>r.k)).concat(a.gas==="si"&&a.gas30==="no"?["gassuj"]:[]);
+ const sinR=[...new Set(vis)].filter(k=>!a[k]).length+(String(a.fijos??"").trim()===""?1:0)+(String(a.flot??"").trim()===""?1:0);
+ return {si,no,p:si+no?Math.round(100*si/(si+no)):null,pend,sug,sinR}}
+function vVda(){const a=cur.vda||{},e=vdaEval(cur),Q=(k,t,fr,sub)=>`<div class="q"${sub?' style="padding-left:14px"':""}><div class="t">${fr?`<span class="num">${fr}</span>`:""}${sub?"↳ ":""}${esc(t)}</div>${seg("vda."+k,a[k])}</div>`,R=k=>VDA_REQ.find(r=>r.k===k);
+ const RQ=(k,sub)=>{const r=R(k);return r.ok(a)?Q(k,r.t,"fr. "+r.fr,sub):""};
+ return `<section class="card" id="sec-vda"><h2>Reglamento de Villa de Álvarez · art. 60 BIS</h2>
+ <p class="note" style="margin-top:0">Medidas mínimas de seguridad para toda edificación no unifamiliar. Fuente: ${esc(REGL["Villa de Álvarez"].fuente)}. La fr. I (extintores) se revisa en Incendio con la NOM-002. Las preguntas con ↳ aparecen solo si la anterior lo requiere.</p>
+ ${Q("plaza","¿Es plaza comercial con más de 10 locales?","fr. II")}${RQ("fijo",1)}
+ ${RQ("botiquin")}${RQ("senal")}${RQ("ilum")}
+ ${Q("tubvista","¿Hay tuberías a la vista?","fr. VI")}${RQ("tubcolor",1)}
+ ${Q("gas","¿Tiene tanques o cilindros de gas LP?","fr. VII")}${a.gas==="si"?Q("gas30","¿Alguno es de 30 kg?","",1)+(a.gas30?Q("gassuj",R("gassuj").t,"",1):""):""}
+ ${a.gas==="si"?'<p class="note">La fr. VII obliga a sujetar los tanques de 30 kg. <b>Sugerencia:</b> sujetar todos los cilindros, sin importar su capacidad. Si no hay de 30 kg, aquí no cuenta como obligación y sale como sugerencia.</p>':""}
+ ${Q("giro","¿Es hotel, centro comercial, motel o centro de rehabilitación?","fr. VIII")}${RQ("detect",1)}
+ ${Q("alberca","¿Tiene alberca?","fr. IX a XI")}${a.alberca==="si"?RQ("antid",1)+RQ("letreros",1)+Q("alb50","¿La alberca es para más de 50 personas o mide 25 m o más?","",1)+RQ("salva",1):""}
+ <div class="grid" style="margin-top:8px"><label class="f">fr. XII · Personas fijas, máximo al mismo tiempo${inp("vda.fijos",a.fijos,"0","number")}</label><label class="f">fr. XII · Visitantes (flotantes), máximo al mismo tiempo${inp("vda.flot",a.flot,"0","number")}</label></div>
+ ${Q("paro","¿La actividad tiene riesgo alto de paro cardiaco (por ejemplo, gimnasio o centro deportivo)?","fr. XII")}${RQ("dea",1)}
+ <p class="note">${R("dea").ok(a)?"El DEA aplica: más de 250 fijos, más de 500 flotantes o actividad de riesgo alto de paro cardiaco.":"El DEA aplica con más de 250 fijos, más de 500 flotantes o actividad de riesgo alto de paro cardiaco."}</p>
+ <p>Cumplimiento: ${e.p==null?'<span class="pill na">Sin respuestas</span>':`<b>${e.p}%</b> (${e.si} cumplen de ${e.si+e.no} evaluados)`}</p></section>`}
 // ---------- reglamentos municipales (solo los verificados en su texto oficial) ----------
 const MUNICIPIOS=["Armería","Colima","Comala","Coquimatlán","Cuauhtémoc","Ixtlahuacán","Manzanillo","Minatitlán","Tecomán","Villa de Álvarez"];
 const REGL={
@@ -466,7 +502,7 @@ function vPipc(){const m=cur.mun,c=calc(cur),N=(k,l)=>`<label class="f">${l}${in
  ${N("liqinf","Líquidos inflamables (L)")}${N("liqcomb","Líquidos combustibles (L)")}${N("solidos","Sólidos combustibles (kg)")}${N("personas","Personas en el lugar")}</div>
  <div class="q"><div class="t">¿Gases inflamables en vapor (aerosoles, cilindros)?</div>${seg("mun.gasv",m.gasv)}</div>
  <div class="q"><div class="t">¿Explosivos o pirofóricos?</div>${seg("mun.expl",m.expl)}</div>
- <p>${c.munModo==="tabla"?"Resultado: "+(c.munDatos?riskPill(c.mun):'<span class="pill na">Faltan datos</span>'):c.munModo==="referencia"?"Referencia Colima: "+(c.munDatos?riskPill(c.mun):'<span class="pill na">Faltan datos</span>'):'Resultado: <span class="pill na">Por verificar</span>'}</p></section>${entCard("pipc")}`}
+ <p>${c.munModo==="tabla"?"Resultado: "+(c.munDatos?riskPill(c.mun):'<span class="pill na">Faltan datos</span>'):c.munModo==="referencia"?"Referencia Colima: "+(c.munDatos?riskPill(c.mun):'<span class="pill na">Faltan datos</span>'):'Resultado: <span class="pill na">Por verificar</span>'}</p></section>${c.munN==="Villa de Álvarez"?vVda():""}${entCard("pipc")}`}
 function riskPill(l){return ['<span class="pill ok">Riesgo bajo</span>','<span class="pill medio">Riesgo medio</span>','<span class="pill alto">Riesgo alto</span>'][l]}
 function vInc(){const c=calc(cur),i=cur.inc,N=(k,l)=>`<label class="f">${l}${inp("inc."+k,i[k],"0","number")}</label>`;
  return `<h1>Incendios · NOM-002-STPS-2010</h1><p class="lead">Cuestionario 3, parte A.</p>
@@ -510,6 +546,7 @@ function vSen(){const c=calc(cur);return `<h1>Señalética · NOM-026 y NOM-003-
 function vDiag(){const c=calc(cur),d=cur.datos;
  const pend=[];
  PC.forEach((t,i)=>{if(cur.pc[i]==="no")pend.push(["Protección Civil",t.replace(/^¿|\?$/g,"")])});
+ if(c.munN==="Villa de Álvarez")pend.push(...vdaEval(cur).pend);
  N002.forEach(([n,t],i)=>{if(cur.n002[i]==="no")pend.push(["NOM-002 "+n,t])});
  N026.forEach(([n,t],i)=>{if(cur.n026[i]==="no")pend.push(["NOM-026 "+n,t])});
  const meter=x=>x.p==null?'<span class="s">Sin respuestas</span>':`<div class="meter"><i style="width:${x.p}%"></i></div><span class="s">${x.si} cumplen de ${x.si+x.no} evaluados</span>`;
@@ -521,6 +558,7 @@ function vDiag(){const c=calc(cur),d=cur.datos;
   <button type="button" class="kpi" data-goto="incendio" data-anchor="sec-areas"><div class="k">Extintores</div><div class="v">${c.exist} / ${c.reqNom}</div><div class="s">Existentes / requeridos NOM · municipal ${c.munModo==="tabla"?c.reqMun:c.munModo==="referencia"?"se aplica NOM":"por verificar"}</div><span class="go">Ver detalle ›</span></button>
   <button type="button" class="kpi" data-goto="incendio" data-anchor="sec-n002"><div class="k">Cumplimiento NOM-002</div><div class="v">${c.c002.p==null?"—":c.c002.p+"%"}</div>${meter(c.c002)}<span class="go">Ver detalle ›</span></button>
   <button type="button" class="kpi" data-goto="senales" data-anchor="sec-n026"><div class="k">Cumplimiento NOM-026</div><div class="v">${c.c026.p==null?"—":c.c026.p+"%"}</div>${meter(c.c026)}<span class="go">Ver detalle ›</span></button>
+  ${c.munN==="Villa de Álvarez"?(()=>{const e=vdaEval(cur);return `<button type="button" class="kpi" data-goto="pipc" data-anchor="sec-vda"><div class="k">Reglamento VdA · 60 BIS</div><div class="v">${e.p==null?"—":e.p+"%"}</div>${meter(e)}<span class="go">Ver detalle ›</span></button>`})():""}
   <button type="button" class="kpi" data-goto="pipc" data-anchor="sec-pipc"><div class="k">PIPC</div><div class="v">${c.cpc.p==null?"—":c.cpc.p+"%"}</div>${meter(c.cpc)}<span class="go">Ver detalle ›</span></button>
   <button type="button" class="kpi" data-goto="senales" data-anchor="sec-sen"><div class="k">Señales faltantes</div><div class="v">${fmt(c.senF)}</div><div class="s">${fmt(c.senE)} existentes</div><span class="go">Ver detalle ›</span></button>
  </div>
@@ -535,6 +573,7 @@ function vDiag(){const c=calc(cur),d=cur.datos;
  <p>Faltan por NOM: <b>${Math.max(0,c.reqNom-c.exist)}</b>. La cantidad final se valida por distancia de recorrido y con la Coordinación Municipal de Protección Civil.</p></section>
  ${(()=>{const f=faltantes(cur);return `<section class="card"><h2>Datos por completar: ${f.length}</h2>${f.length?`<p class="note" style="margin-top:0">Para la siguiente visita. El diagnóstico se ajusta al capturarlos.</p><ul class="pend">${f.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:'<p class="empty">Todo capturado.</p>'}</section>`})()}
  <section class="card"><h2>Pendientes detectados: ${pend.length}</h2>${pend.length?`<ul class="pend">${pend.map(([a,t])=>`<li><b>${esc(a)}.</b> ${esc(t)}</li>`).join("")}</ul>`:'<p class="empty">Sin pendientes marcados.</p>'}</section>
+ ${c.munN==="Villa de Álvarez"&&vdaEval(cur).sug.length?`<section class="card"><h2>Sugerencias (no son obligación)</h2><ul class="pend">${vdaEval(cur).sug.map(t=>`<li><b>Sugerencia.</b> ${esc(t)}</li>`).join("")}</ul></section>`:""}
  <section class="card noprint"><div class="row">${PREVIEW?'<span class="note">En la versión instalada aquí aparecen «Descargar PDF» y «Enviar a la base de datos».</span>':'<button class="btn" data-print="1">Descargar PDF</button><button class="btn ghost" data-sync="1">Enviar a Google Sheets</button>'}</div><p class="note">PDF: en la ventana que se abre, en «Destino» elige «Guardar como PDF».</p><p class="note" id="syncMsg">${esc(syncMsg)}</p>
  <details class="help" style="margin-top:10px"><summary>Configurar Google Sheets</summary><p class="note">Pega aquí el enlace de la aplicación web de Google Apps Script (termina en <b>/exec</b>). Se guarda en este equipo.</p><div class="row"><input id="sheetUrl" placeholder="https://script.google.com/macros/s/…/exec" value="${esc(sheetUrl())}" style="flex:1;min-width:200px"><button class="btn small" data-seturl="1">Guardar enlace</button></div></details></section>`}
 
@@ -548,6 +587,7 @@ async function syncSheets(){const url=sheetUrl();
  if(!navigator.onLine){setSync("Sin internet. Vuelve a tocar «Enviar a Google Sheets» cuando tengas señal.");return}
  const c=calc(cur),d=cur.datos,pend=[];
  PC.forEach((t,i)=>{if(cur.pc[i]==="no")pend.push("Protección Civil: "+t.replace(/^¿|\?$/g,""))});
+ if(c.munN==="Villa de Álvarez")vdaEval(cur).pend.forEach(([a,t])=>pend.push(a+": "+t));
  N002.forEach(([n,t],i)=>{if(cur.n002[i]==="no")pend.push("NOM-002 "+n+": "+t)});
  N026.forEach(([n,t],i)=>{if(cur.n026[i]==="no")pend.push("NOM-026 "+n+": "+t)});
  const falt=faltantes(cur);
@@ -588,7 +628,7 @@ document.addEventListener("click",e=>{
   if(b.id==="prev"||b.id==="next"){const ST=steps();const i=ST.findIndex(s=>s[0]===step);const j=b.id==="next"?Math.min(ST.length-1,i+1):Math.max(0,i-1);
     if(b.id==="next"&&i===ST.length-1){cur=null;render();return}step=ST[j][0];render();window.scrollTo(0,0)}
 });
-document.addEventListener("input",e=>{const t=e.target;if(t.dataset.in){setp(t.dataset.in,t.value);if(/^(inc|mun|areas|sen|datos\.(construida|trab|municipio))/.test(t.dataset.in))scheduleCalc()}});
+document.addEventListener("input",e=>{const t=e.target;if(t.dataset.in){setp(t.dataset.in,t.value);if(/^(inc|mun|areas|sen|vda|datos\.(construida|trab|municipio))/.test(t.dataset.in))scheduleCalc()}});
 document.addEventListener("change",e=>{const t=e.target;if(t.id==="impFile"&&t.files&&t.files[0]){importBackup(t.files[0]);t.value="";return}if(t.dataset.chk){setp(t.dataset.chk,t.checked);if(t.dataset.chk.startsWith("ent."))rerenderKeep()}
   if(t.dataset.foto&&t.files&&t.files.length){addFotos(t.dataset.foto,[...t.files]);t.value=""}
   if(t.dataset.fnota){const id=t.dataset.fnota;fotosDe(cur.id).then(L=>{const f=L.find(x=>x.id===id);if(f){f.nota=t.value;fput(f)}})}});

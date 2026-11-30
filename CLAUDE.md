@@ -32,6 +32,7 @@ App web de 1 ENTRE 1000 Grupo Consultor para levantar en campo (celular o comput
   - `referencia` (Villa de Álvarez, P.O. núm. 72, supl. 5, 22-10-2022): no tiene clasificación de riesgo; por decisión de Pablo se muestra la Tabla 1 de Colima como **referencia (criterio del consultor)**, que en documentos para la autoridad va en Anexo. Extintores: art. 60 BIS fr. I dice «20 metros» sin unidad → se aplica la NOM-002, por verificar con la Dirección de PC. Simulacros art. 27 b (2 al año). Multa art. 70 fr. III (20 a 500 UMA).
   - `nocargado` (otros 8 municipios) y `sin` (no elegido): «Por verificar»; nunca se usa la tabla de otro municipio.
 - Entregables del PIPC: los renglones 12 (simulacros) y 14 (trámite) cambian de texto según municipio (`entList`); los índices no cambian, así que las marcas guardadas se conservan.
+- **Fase 2 (30-11-2026), Villa de Álvarez art. 60 BIS** (aprobada por Pablo): bloque `vVda()` en el paso PIPC, solo si el municipio es Villa de Álvarez. Respuestas en `visita.vda` (campo nuevo, opcional: las visitas antiguas sin él funcionan). `VDA_REQ` = requisitos fr. II a XII; cada uno cuenta en el % solo si su condición se cumple (plaza de más de 10 locales, tuberías a la vista, gas LP de 30 kg, giro hotel/centro comercial/motel/rehabilitación, alberca, alberca para más de 50 personas o de 25 m o más, más de 250 fijos o 500 flotantes o riesgo alto de paro cardiaco). Fr. I se cubre con la NOM-002. Gas LP: por decisión de Pablo siempre se muestra la sugerencia de sujetar todos los cilindros; si no hay de 30 kg y no están sujetos, sale en «Sugerencias (no son obligación)», no en pendientes ni en Sheets. Diagnóstico: tarjeta «Reglamento VdA · 60 BIS» con %, y cada «No» en Pendientes y en Google Sheets.
 - Sólidos combustibles se capturan sin mobiliario; el mobiliario se suma aparte a 60 kg por trabajador (NOM-002, A.1.3 c) con desglose visible.
 
 ## Estado (noviembre 2026)
@@ -40,9 +41,9 @@ Hecho: captura completa, diagnóstico automático, control de entregables, fotos
 
 Pendiente:
 1. **Revisar captura de ALO Anuncios Luminosos (26-11-2026)**: el campo «colindancias» trae el RFC (¿etiqueta poco clara?); dos alturas distintas (datos 7 m, municipal 9 m); el respaldo no trae fotos; en Sheets salió extintores NOM = 3 contra municipio = 65 y 222 obligaciones (revisar superficie capturada). Confirmar con Pablo si son errores de captura o de diseño del formulario.
-2. **Fase 2, Villa de Álvarez art. 60 BIS (fr. II a XII)**: botiquín, iluminación de emergencia, colores de tuberías, gas LP 30 kg, detectores (solo hoteles, centros comerciales, moteles y centros de rehabilitación), albercas, DEA (más de 250 fijos o 500 flotantes, o actividad con riesgo alto de paro cardiaco), sistema fijo en plazas de más de 10 locales. Son preguntas nuevas: revisarlas una por una con Pablo antes de programarlas. Solo aplican en Villa de Álvarez.
-3. **Otros municipios**: cargar su reglamento cuando haya clientes ahí, verificado en el texto oficial.
-4. **Normatividad en PDF**: Pablo descargará NOMs, LFT, RFSST, LGPC, Ley PC Colima y reglamentos municipales a `01. DOCUMENTOS\Normatividad` para verificar contra el texto oficial.
+2. **Otros municipios**: cargar su reglamento cuando haya clientes ahí, verificado en el texto oficial.
+3. **Normatividad en PDF**: Pablo descargará NOMs, LFT, RFSST, LGPC, Ley PC Colima y reglamentos municipales a `01. DOCUMENTOS\Normatividad` para verificar contra el texto oficial.
+4. **Revisar preguntas generales del PIPC** que traen requisitos de Colima («Botiquín… con collarín y férula», art. 54 Colima; «Alarma, detectores de humo y lámparas de emergencia») para que no marquen falta en otros municipios. Consultar con Pablo.
 5. Ideas no aprobadas aún (consultar antes): PDF con fotos; sincronización entre equipos sin respaldo manual.
 
 ## Reglas de trabajo con Pablo
