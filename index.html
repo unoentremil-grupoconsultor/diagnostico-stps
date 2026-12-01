@@ -173,13 +173,40 @@ const Q1 = [
  ["¿Algún trabajador hace teletrabajo más del 40% de su jornada?",["037"],"40 %: LFT art. 330-A"]];
 const PC = ["¿Tiene PIPC aprobado y vigente?","¿Lo elaboró un consultor con registro ante la UEPC y carta de responsabilidad?",
  "¿Tiene acta constitutiva de la Unidad Interna de Protección Civil?","¿Tiene estudio de riesgos registrado (art. 19 Ley estatal)?",
- "¿Tiene brigadas integradas (evacuación, primeros auxilios, incendio, comunicación)?","¿Los brigadistas tienen constancias de capacitación vigentes?",
- "¿Hizo simulacros el último año?","¿Tiene croquis de evacuación colocados a la vista?",
+ "¿Tiene brigadas integradas y capacitadas según lo exigido?","¿Los brigadistas tienen constancias de capacitación vigentes?",
+ "¿Hizo los 4 simulacros del año en las fechas e hipótesis de ley?","¿Tiene croquis de evacuación colocados a la vista?",
  "¿Tiene dictamen de seguridad estructural?","¿Tiene dictamen de instalación eléctrica (UVIE)?","¿Tiene dictamen de instalación de gas LP?",
  "¿Licencia de funcionamiento y uso de suelo vigentes?","¿Permisos para venta de sustancias peligrosas?","¿Póliza de responsabilidad civil vigente?",
  "¿Programa de mantenimiento preventivo y correctivo con bitácoras?","¿Directorio de emergencias e inventario de recursos?",
- "¿Botiquín surtido y revisado (con collarín y férula)?","¿Alarma, detectores de humo y lámparas de emergencia?",
- "¿Sistema hidráulico fijo contra incendio?","¿Plan de continuidad de operaciones?"];
+ "¿Tiene botiquín de primeros auxilios según el grado de riesgo?","¿Tiene detectores de incendio según lo exigido?",
+ "¿Sistema hidráulico fijo contra incendio?","¿Plan de continuidad de operaciones?",
+ "¿Tiene lámparas de emergencia en las rutas de evacuación?","¿Tiene alarma de incendio?"];
+// Orden en pantalla: lámparas (20) y alarma (21) van después de detectores (17). Los índices guardados no cambian.
+const PC_ORDEN=[...Array(18).keys(),20,21,18,19];
+const PC_AVISO=[10,11,12,13]; // posibles solicitudes de la autoridad: no cuentan en el %
+const SIM_TXT="Ley PC Col. 106 y 106 Bis: 4 al año. 21 ene: sismo · 6 may: inundación, tsunami o huracán · 12 jul: erupción volcánica o incendio · 19 sep: sismo (si es inhábil, el día hábil más cercano).";
+// Nota y si cuenta en el % de cada pregunta del PIPC. x = {munModo, mun, munDatos, alto, supE}
+function pcCfg(i,x){const t=x.munModo==="tabla"&&x.munDatos,G=["bajo","medio","alto"][x.mun],vda=x.munModo==="referencia";
+ const nv="Reglamento municipal: por verificar.";
+ switch(i){
+  case 4:return{cuenta:true,n:"Ley PC Col. 106: Unidad Interna de Protección Civil. "+(x.alto?"NOM-002 5.6: brigadas contra incendio (riesgo de incendio alto). ":"")+
+   (t?["Riesgo municipal bajo: al menos 1 empleado capacitado en extintores, primeros auxilios y simulacros (Regl. Colima 52 IV).","Riesgo municipal medio: brigada de combate de incendios, primeros auxilios y simulacros (Regl. Colima 53 IV).","Riesgo municipal alto: brigadas de combate de incendios, primeros auxilios, evacuación y desalojo, con su equipo de protección personal (Regl. Colima 54 V y VI)."][x.mun]
+    :x.munModo==="tabla"?"Faltan datos del riesgo municipal para saber lo exigido.":nv)};
+  case 6:return{cuenta:true,n:SIM_TXT+(x.munModo==="tabla"?" Regl. Colima 47: con tres hipótesis.":vda?" Regl. VdA 27 b pide al menos 2; la Ley estatal pide 4.":"")};
+  case 8:case 9:return{cuenta:true,n:"Ley PC Col. 95 fr. IV (apartado de dictámenes del PIPC)."};
+  case 10:return{cuenta:false,aviso:true,n:"Posible solicitud de la autoridad; no cuenta en el %. Obligatorio: programa anual de revisión de la instalación de gas (NOM-002 7.6), se evalúa en el paso Incendio."};
+  case 11:case 12:case 13:return{cuenta:false,aviso:true,n:"Posible solicitud de la autoridad según el giro; no cuenta en el %."};
+  case 14:return{cuenta:true,n:"Ley PC Col. 95 fr. V."};
+  case 15:return{cuenta:true,n:"Ley PC Col. 95 fr. II."};
+  case 16:return vda?{cuenta:false,n:"En Villa de Álvarez se evalúa en el bloque 60 BIS (fr. III); no cuenta aquí."}
+   :{cuenta:true,n:t?(x.mun===2?"Riesgo municipal alto: botiquín completo con collarín y férula espinal (Regl. Colima 54 IV).":`Riesgo municipal ${G}: botiquín básico de primeros auxilios (Regl. Colima ${x.mun?53:52} III).`):x.munModo==="tabla"?"Faltan datos del riesgo municipal.":nv};
+  case 17:return{cuenta:true,n:"NOM-002 5.10: medios de detección en las áreas de riesgo ordinario y alto. "+(t?["Regl. Colima 52 II: al menos 1 detector.","Regl. Colima 53 II: 2 detectores.",`Regl. Colima 54 III: 1 detector por cada 30 m² construidos${x.supE?` = ${Math.ceil(x.supE/30)} detectores`:""}.`][x.mun]:vda?"VdA 60 BIS fr. VIII: además, detectores de humo y gas en hoteles, centros comerciales, moteles y centros de rehabilitación.":nv)};
+  case 18:{const col=t&&x.mun===2;return{cuenta:col||x.alto,n:(col?"Regl. Colima 54 I: obligatorio en riesgo municipal alto, con visto bueno de la Coordinación Municipal. ":"")+(x.alto?"NOM-002 5.10: sistemas fijos contra incendio en áreas de riesgo de incendio alto. ":"")+(!col&&!x.alto?(t?"No exigido en riesgo municipal bajo o medio ni en riesgo de incendio ordinario; no cuenta en el %.":vda?"En Villa de Álvarez se evalúa en el bloque 60 BIS (fr. II, plazas de más de 10 locales); no cuenta aquí.":"No exigido en riesgo de incendio ordinario (NOM-002 5.10). "+nv):"")}}
+  case 19:return{cuenta:true,n:"Ley PC Col. art. 2 fr. XLIX: forma parte del PIPC."};
+  case 20:return{cuenta:true,n:"Obligatorio si las señales de la ruta no son fotoluminiscentes (NOM-002 7.15 c). Si lo son, marque N/A."};
+  case 21:return{cuenta:x.alto,n:x.alto?"Obligatoria: riesgo de incendio alto (NOM-002 5.10).":"No exigida en riesgo de incendio ordinario (NOM-002 5.10); no cuenta en el %. Si no tiene, sale como sugerencia."};
+  default:return{cuenta:true,n:""}}}
+function pcCtx(c){return{munModo:c.munModo,mun:c.mun,munDatos:c.munDatos,alto:c.alto,supE:c.supE}}
 const N002 = [["5.1","Clasificación del riesgo de incendio por escrito (Apéndice A.2)"],["5.2","Croquis actualizado y colocado en accesos y zonas comunes"],
  ["5.3 / 7.1","Instrucciones de seguridad por área, difundidas"],["5.5 / 8.1","Plan de atención a emergencias de incendio"],
  ["5.6 / 9","Brigada contra incendio (obligatoria en riesgo alto)"],["5.7 / 10","Simulacros con planeación y registro (1 al año ordinario, 2 alto)"],
@@ -298,8 +325,8 @@ function calc(v){
   const exist=v.ext.length||v.areas.reduce((s,a)=>s+num(a.ex),0);
   const extMal=v.ext.filter(e=>EXTCHK.some(([k])=>!e[k])).length;
   // cumplimiento
-  const pct=(o,list)=>{let si=0,no=0;list.forEach((_,i)=>{if(o[i]==="si")si++;if(o[i]==="no")no++});return {si,no,na:list.length-si-no,p:si+no?Math.round(100*si/(si+no)):null}};
-  const c002=pct(v.n002,N002), c026=pct(v.n026,N026), cpc=pct(v.pc,PC);
+  const pct=(o,list,ok)=>{let si=0,no=0;list.forEach((_,i)=>{if(ok&&!ok(i))return;if(o[i]==="si")si++;if(o[i]==="no")no++});return {si,no,na:list.length-si-no,p:si+no?Math.round(100*si/(si+no)):null}};
+  const c002=pct(v.n002,N002), c026=pct(v.n026,N026), cpc=pct(v.pc,PC,i=>pcCfg(i,{munModo,mun,munDatos,alto,supE}).cuenta);
   const senF=SEN.reduce((s,_,i)=>s+(senVis(i,v)?senFalt(v.sen[i]):0),0), senE=SEN.reduce((s,_,i)=>s+(senVis(i,v)?num((v.sen[i]||{}).e):0),0), senR=SEN.reduce((s,_,i)=>s+(senVis(i,v)?num((v.sen[i]||{}).r):0),0);
   return {trabFuera,trabDentro,mobReal,noms,porResp,obl,min:obl*250*UMA,max:obl*5000*UMA,sup,mob,coc,suma,alto,datosInc,mun,munDatos,munN,R,munModo,areaTot,supE,reqNom,reqMun,exist,extMal,c002,c026,cpc,senF,senE,senR};
 }
@@ -444,11 +471,11 @@ function vVda(){const a=cur.vda||{},e=vdaEval(cur),Q=(k,t,fr,sub)=>`<div class="
 const MUNICIPIOS=["Armería","Colima","Comala","Coquimatlán","Cuauhtémoc","Ixtlahuacán","Manzanillo","Minatitlán","Tecomán","Villa de Álvarez"];
 const REGL={
  "Colima":{corto:"Reglamento de Colima",fuente:"Reglamento de Protección Civil para el Municipio de Colima",tabla:true,
-  sim:"art. 47: cuando menos 4 al año, con tres hipótesis",simEnt:["Ley PC Col. 95 · Regl. mun. 47","Programa de simulacros (4 al año, con tres hipótesis)"],
+  sim:"art. 47: cuando menos 4 al año, con tres hipótesis",simEnt:["Ley PC Col. 95, 106 y 106 Bis · Regl. mun. 47","Programa de simulacros: 4 al año en las fechas e hipótesis de ley (21 ene, 6 may, 12 jul y 19 sep)"],
   tram:["Regl. mun. 4 Bis","Trámite de autorización ante la Coordinación Municipal"],
   multa:"multa de hasta 10,000 UMA y clausura temporal o definitiva (art. 82)"},
  "Villa de Álvarez":{corto:"Reglamento de Villa de Álvarez",fuente:"Reglamento de Protección Civil para el Municipio de Villa de Álvarez, P.O. «El Estado de Colima» núm. 72, supl. 5, 22-10-2022",tabla:false,
-  sim:"art. 27 inciso b: cuando menos 2 al año",simEnt:["Ley PC Col. 95 · Regl. VdA 27 b","Programa de simulacros (cuando menos 2 al año)"],
+  sim:"art. 27 inciso b: cuando menos 2 al año; la Ley estatal (art. 106) pide 4",simEnt:["Ley PC Col. 95, 106 y 106 Bis · Regl. VdA 27 b","Programa de simulacros: 4 al año en las fechas e hipótesis de ley (21 ene, 6 may, 12 jul y 19 sep)"],
   tram:["Regl. VdA: por verificar","Trámite de autorización ante la Dirección Municipal de Protección Civil"],
   multa:"multa de 20 a 500 UMA, se duplica en reincidencia y clausura definitiva a la tercera (art. 70 fr. III)"}
 };
@@ -471,7 +498,7 @@ function entList(k){const L=ENT[k];
  if(k==="030"&&L){const t=String((cur.datos||{}).trab??"").trim(),n=num(t);
   return L.map((x,i)=>i===2?(t===""?["4.4 / 4.4.1","Programa o relación de acciones · Por verificar: capture el número de trabajadores"]:n<100?["4.4.1","Relación de acciones preventivas y correctivas (menos de 100 trabajadores)"]:["4.4","Programa de seguridad y salud en el trabajo (100 trabajadores o más)"]):x)}
  if(k!=="pipc"||!L)return L;const R=REGL[munNombre((cur.datos||{}).municipio)];
- return L.map((x,i)=>i===11?(R?R.simEnt:["Ley PC Col. 95 · Regl. mun. por verificar","Programa de simulacros"]):i===13?(R?R.tram:["Regl. mun. por verificar","Trámite de autorización ante la autoridad municipal"]):x)}
+ return L.map((x,i)=>i===11?(R?R.simEnt:["Ley PC Col. 95, 106 y 106 Bis","Programa de simulacros: 4 al año en las fechas e hipótesis de ley (21 ene, 6 may, 12 jul y 19 sep)"]):i===13?(R?R.tram:["Regl. mun. por verificar","Trámite de autorización ante la autoridad municipal"]):x)}
 function entCount(k){const L=entList(k)||[],o=(cur.ent||{})[k]||{};const d=L.filter((x,i)=>x[2]!=="na"&&o[i]).length;return {d,t:L.filter(x=>x[2]!=="na").length}}
 function entCard(k){const L=entList(k);const title=ENT_NAME[k]||("NOM-"+(k==="036"?"036-1":k));
  if(!L)return `<section class="card ent"><h2>Entregables del consultor · ${title}</h2><p class="note">Lista por definir cuando se diseñe el cuestionario de esta norma.</p></section>`;
@@ -527,7 +554,7 @@ function vNoms(){const c=calc(cur);return `<h1>Detección de NOMs</h1><p class="
  <p><b>Por tus respuestas:</b><br>${c.noms.filter(n=>n.src.replace("Todo centro de trabajo","").replace(/^, /,"")).map(n=>`<span class="pill ok" style="margin:2px">${n.c}</span>`).join(" ")||'<span class="note">Ninguna todavía</span>'}</p></section>`}
 function vPipc(){const m=cur.mun,c=calc(cur),N=(k,l)=>`<label class="f">${l}${inp("mun."+k,m[k],"0","number")}</label>`;
  return `<h1>Protección Civil</h1><p class="lead">Cuestionario 1, secciones C y D.</p>
- <section class="card" id="sec-pipc"><h2>Radiografía del PIPC</h2><p class="note" style="margin-top:0">N/A = no aplica a este centro de trabajo; no cuenta para el porcentaje de cumplimiento.</p>${PC.map((t,i)=>`<div class="q"><div class="t"><span class="num">${i+1}</span>${esc(t)}${i===6?`<small>${c.R?esc(c.R.corto+", "+c.R.sim):"Reglamento municipal: por verificar"}</small>`:""}</div>${seg("pc."+i,cur.pc[i],[["si","Sí"],["no","No"],["na","N/A"]])}</div>`).join("")}</section>
+ <section class="card" id="sec-pipc"><h2>Radiografía del PIPC</h2><p class="note" style="margin-top:0">N/A = no aplica a este centro de trabajo; no cuenta para el porcentaje de cumplimiento.</p>${PC_ORDEN.map((i,k)=>{const t=PC[i],g=pcCfg(i,pcCtx(c));return `<div class="q"><div class="t"><span class="num">${k+1}</span>${esc(t)}${g.n?`<small>${g.aviso?"<b>Aviso.</b> ":!g.cuenta?"<b>No cuenta.</b> ":""}${esc(g.n)}</small>`:""}</div>${seg("pc."+i,cur.pc[i],[["si","Sí"],["no","No"],["na","N/A"]])}</div>`}).join("")}</section>
  <section class="card" id="sec-mun"><h2>Grado de riesgo municipal</h2>${c.munModo==="tabla"?'<p class="note" style="margin-top:0">Reglamento de Colima, art. 51, Tabla 1. Basta un concepto en alto para que todo el lugar sea riesgo alto.</p>'
  :c.munModo==="referencia"?`<p class="note" style="margin-top:0"><b>El Reglamento de Villa de Álvarez no establece clasificación de riesgo.</b> Fuente: ${esc(c.R.fuente)}.</p><p class="note"><b>Referencia (criterio del consultor):</b> se toma la Tabla 1 del art. 51 del Reglamento de Protección Civil del Municipio de Colima por ausencia de clasificación en el reglamento aplicable. En documentos para la autoridad va en Anexo, no en el cuerpo.</p>`
  :c.munModo==="nocargado"?`<p class="note" style="margin-top:0"><b>Por verificar: reglamento municipal de ${esc(c.munN)} no cargado.</b> Los datos se capturan, pero no se clasifica con la tabla de otro municipio.</p>`
@@ -588,7 +615,7 @@ function vSen(){const c=calc(cur);return `<h1>Señalética · NOM-026 y NOM-003-
  <section class="card" id="sec-n026"><h2>Lista por numeral (NOM-026)</h2>${N026_ORDEN.map(k=>{const [n,t]=N026[k];return `<div class="q"><div class="t"><span class="num">${n}</span>${esc(t)}</div>${seg("n026."+k,cur.n026[k],[["si","Sí"],["no","No"],["na","N/A"]])}</div>`}).join("")}</section>${entCard("026")}`}
 function vDiag(){const c=calc(cur),d=cur.datos;
  const pend=[];
- PC.forEach((t,i)=>{if(cur.pc[i]==="no")pend.push(["Protección Civil",t.replace(/^¿|\?$/g,"")])});
+ const pcx=pcCtx(c),pcSug=[];PC.forEach((t,i)=>{if(cur.pc[i]!=="no")return;const g=pcCfg(i,pcx),tx=t.replace(/^¿|\?$/g,"");if(g.cuenta)pend.push(["Protección Civil",tx]);else if(g.aviso)pcSug.push("Posible solicitud de la autoridad: "+tx.replace(/^Tiene d/,"D")+".");else if(i===21)pcSug.push("Alarma de incendio: no es exigida en riesgo de incendio ordinario (NOM-002 5.10), pero se recomienda.")});
  if(c.munN==="Villa de Álvarez")pend.push(...vdaEval(cur).pend);
  N002.forEach(([n,t],i)=>{if(cur.n002[i]==="no")pend.push(["NOM-002 "+n,t])});
  N026.forEach(([n,t],i)=>{if(cur.n026[i]==="no")pend.push(["NOM-026 "+n,t])});
@@ -616,7 +643,7 @@ function vDiag(){const c=calc(cur),d=cur.datos;
  <p>Faltan por NOM: <b>${Math.max(0,c.reqNom-c.exist)}</b>. La cantidad final se valida por distancia de recorrido y con la Coordinación Municipal de Protección Civil.</p></details>
  ${(()=>{const f=faltantes(cur);return `<details class="card fold" data-fold="faltantes" ${FOLD.faltantes?"open":""}><summary><h2>Datos por completar: ${f.length}</h2></summary>${f.length?`<p class="note" style="margin-top:0">Para la siguiente visita. El diagnóstico se ajusta al capturarlos.</p><ul class="pend">${f.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:'<p class="empty">Todo capturado.</p>'}</details>`})()}
  <details class="card fold" data-fold="pendientes" ${FOLD.pendientes?"open":""}><summary><h2>Pendientes detectados: ${pend.length}</h2></summary>${pend.length?`<ul class="pend">${pend.map(([a,t])=>`<li><b>${esc(a)}.</b> ${esc(t)}</li>`).join("")}</ul>`:'<p class="empty">Sin pendientes marcados.</p>'}</details>
- ${c.munN==="Villa de Álvarez"&&vdaEval(cur).sug.length?`<details class="card fold" data-fold="sugerencias" ${FOLD.sugerencias?"open":""}><summary><h2>Sugerencias (no son obligación)</h2></summary><ul class="pend">${vdaEval(cur).sug.map(t=>`<li><b>Sugerencia.</b> ${esc(t)}</li>`).join("")}</ul></details>`:""}
+ ${(()=>{const sg=[...(c.munN==="Villa de Álvarez"?vdaEval(cur).sug:[]),...pcSug];return sg.length?`<details class="card fold" data-fold="sugerencias" ${FOLD.sugerencias?"open":""}><summary><h2>Sugerencias y posibles solicitudes (no son obligación)</h2></summary><ul class="pend">${sg.map(t=>`<li><b>Sugerencia.</b> ${esc(t)}</li>`).join("")}</ul></details>`:""})()}
  <section class="card noprint"><div class="row">${PREVIEW?'<span class="note">En la versión instalada aquí aparecen «Descargar PDF» y «Enviar a la base de datos».</span>':'<button class="btn" data-print="1">Descargar PDF</button><button class="btn ghost" data-sync="1">Enviar a Google Sheets</button>'}</div><p class="note">PDF: en la ventana que se abre, en «Destino» elige «Guardar como PDF».</p><p class="note" id="syncMsg">${esc(syncMsg)}</p>
  <details class="help" style="margin-top:10px"><summary>Configurar Google Sheets</summary><p class="note">Pega aquí el enlace de la aplicación web de Google Apps Script (termina en <b>/exec</b>). Se guarda en este equipo.</p><div class="row"><input id="sheetUrl" placeholder="https://script.google.com/macros/s/…/exec" value="${esc(sheetUrl())}" style="flex:1;min-width:200px"><button class="btn small" data-seturl="1">Guardar enlace</button></div></details></section>`}
 
@@ -634,7 +661,7 @@ async function syncSheets(){const url=sheetUrl();
  if(!/^https:\/\/script\.google\.com\/.+\/exec$/.test(url)){setSync("Falta configurar Google Sheets: abre «Configurar Google Sheets», pega el enlace y toca «Guardar enlace».");return}
  if(!navigator.onLine){setSync("Sin internet. Vuelve a tocar «Enviar a Google Sheets» cuando tengas señal.");return}
  const c=calc(cur),d=cur.datos,pend=[];
- PC.forEach((t,i)=>{if(cur.pc[i]==="no")pend.push("Protección Civil: "+t.replace(/^¿|\?$/g,""))});
+ PC.forEach((t,i)=>{if(cur.pc[i]==="no"&&pcCfg(i,pcCtx(c)).cuenta)pend.push("Protección Civil: "+t.replace(/^¿|\?$/g,""))});
  if(c.munN==="Villa de Álvarez")vdaEval(cur).pend.forEach(([a,t])=>pend.push(a+": "+t));
  N002.forEach(([n,t],i)=>{if(cur.n002[i]==="no")pend.push("NOM-002 "+n+": "+t)});
  N026.forEach(([n,t],i)=>{if(cur.n026[i]==="no")pend.push("NOM-026 "+n+": "+t)});

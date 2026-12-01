@@ -1,5 +1,5 @@
 // Uso sin internet: guarda la app en el equipo la primera vez que se abre con señal.
-const CACHE = "e1000-diag-v9";
+const CACHE = "e1000-diag-v10";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
