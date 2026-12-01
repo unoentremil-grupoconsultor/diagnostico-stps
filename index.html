@@ -41,7 +41,7 @@ header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background
 h1{font:700 28px/1.1 var(--display);color:var(--navy);margin:16px 0 4px;text-wrap:balance;letter-spacing:.01em}
 h2{font:700 20px/1.15 var(--display);color:var(--navy);margin:0 0 10px;letter-spacing:.02em;text-transform:uppercase}
 .lead{color:var(--muted);margin:0 0 14px}
-section.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:14px}
+section.card,details.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:14px;display:block}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:10px 12px}
 label.f{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--muted);min-width:0}
 input,select,textarea{font:16px var(--body);color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;width:100%;min-width:0}
@@ -113,7 +113,8 @@ details.help summary{cursor:pointer;font-weight:700;color:var(--navy)}
 .ext .chk{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .ext .chk label{display:flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:999px;padding:5px 10px;font-size:14px;cursor:pointer}
 .ext .chk input{width:auto}
-@media print{header.top,.bar,.noprint{display:none!important}body{background:#fff;color:#000}.wrap{padding:0}section.card,.kpi{border-color:#999;break-inside:avoid}}
+details.fold>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px}details.fold>summary::-webkit-details-marker{display:none}details.fold>summary h2{margin:0;flex:1;font-size:18px}details.fold>summary::after{content:"Ver ▾";font-size:13px;color:var(--muted,#667);white-space:nowrap}details.fold[open]>summary::after{content:"Ocultar ▴"}details.fold[open]>summary{margin-bottom:10px}
+@media print{header.top,.bar,.noprint{display:none!important}body{background:#fff;color:#000}.wrap{padding:0}section.card,details.card,.kpi{border-color:#999;break-inside:avoid}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 
@@ -593,18 +594,23 @@ function vDiag(){const c=calc(cur),d=cur.datos;
  <section class="card"><h2>Avance por NOM</h2><div class="kpis" style="margin:0">${c.noms.map(n=>{const g=nomProgress(cur,c,n.k),to=COVERED[n.k]||("nom-"+n.k),an=n.k==="002"?"sec-n002":n.k==="026"?"sec-n026":"";
   return `<button type="button" class="kpi" data-goto="${to}" data-anchor="${an}"><div class="k">${n.c.replace("-STPS","")}</div><div class="s">${esc(n.t)}</div><div class="v" style="font-size:24px">${g.p==null?"—":g.p+"%"}</div><div class="meter"><i style="width:${g.p||0}%"></i></div>${g.dev?'<span class="pill medio" style="margin-top:6px;align-self:flex-start">En desarrollo</span>':`<span class="s">${g.si} de ${g.si+g.no} evaluados</span>`}</button>`}).join("")}</div>
  <p class="note">Promedio de avance: ${Math.round(c.noms.reduce((t,n)=>t+(nomProgress(cur,c,n.k).p||0),0)/Math.max(1,c.noms.length))}% en ${c.noms.length} normas.</p></section>
- <section class="card"><h2>Normas aplicables y exposición a multas</h2><p class="note" style="margin-top:0">${BASE_NOMS.length} aplican a todo centro de trabajo y ${c.porResp} se activaron por respuestas; las coincidentes se cuentan una vez.</p><div class="tbl"><table><tr><th>NOM</th><th>Tema</th><th>Origen</th><th class="r">Oblig.</th><th class="r">Máximo</th></tr>
+ <details class="card fold" data-fold="multas" ${FOLD.multas?"open":""}><summary><h2>Normas aplicables y exposición a multas</h2></summary><p class="note" style="margin-top:0">${BASE_NOMS.length} aplican a todo centro de trabajo y ${c.porResp} se activaron por respuestas; las coincidentes se cuentan una vez.</p><div class="tbl"><table><tr><th>NOM</th><th>Tema</th><th>Origen</th><th class="r">Oblig.</th><th class="r">Máximo</th></tr>
  ${c.noms.map(n=>`<tr><td>${n.c}</td><td>${esc(n.t)}</td><td>${esc(n.src)}</td><td class="r">${n.o??"—"}</td><td class="r">${n.o?money(n.o*5000*UMA):"Evaluar"}</td></tr>`).join("")}
  <tr class="tot"><td>Total</td><td>${c.noms.length} normas</td><td></td><td class="r">${c.obl}</td><td class="r">${money(c.max)}</td></tr></table></div>
- <p class="note">Base: 250 UMA por obligación incumplida (${money(250*UMA)}). Máximo: 5,000 UMA (${money(5000*UMA)}) por obligación, art. 994 fr. V LFT. Se multiplica por trabajador afectado y se duplica en reincidencia (art. 992). Protección Civil municipal: ${c.R?esc(c.R.corto+": "+c.R.multa):"por verificar (reglamento municipal no cargado)"}.</p></section>
- <section class="card"><h2>Extintores</h2><p>Superficie considerada: ${fmt(c.supE,1)} m². Requeridos por NOM-002: <b>${c.reqNom}</b> (${c.alto?"riesgo alto, 1 por cada 200 m²":"riesgo ordinario, 1 por cada 300 m²"}). Municipal: ${munExtTxt(c)}. Existentes: <b>${c.exist}</b>${c.extMal?`, de los cuales <b>${c.extMal}</b> tienen observaciones`:""}.</p>
- <p>Faltan por NOM: <b>${Math.max(0,c.reqNom-c.exist)}</b>. La cantidad final se valida por distancia de recorrido y con la Coordinación Municipal de Protección Civil.</p></section>
- ${(()=>{const f=faltantes(cur);return `<section class="card"><h2>Datos por completar: ${f.length}</h2>${f.length?`<p class="note" style="margin-top:0">Para la siguiente visita. El diagnóstico se ajusta al capturarlos.</p><ul class="pend">${f.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:'<p class="empty">Todo capturado.</p>'}</section>`})()}
- <section class="card"><h2>Pendientes detectados: ${pend.length}</h2>${pend.length?`<ul class="pend">${pend.map(([a,t])=>`<li><b>${esc(a)}.</b> ${esc(t)}</li>`).join("")}</ul>`:'<p class="empty">Sin pendientes marcados.</p>'}</section>
- ${c.munN==="Villa de Álvarez"&&vdaEval(cur).sug.length?`<section class="card"><h2>Sugerencias (no son obligación)</h2><ul class="pend">${vdaEval(cur).sug.map(t=>`<li><b>Sugerencia.</b> ${esc(t)}</li>`).join("")}</ul></section>`:""}
+ <p class="note">Base: 250 UMA por obligación incumplida (${money(250*UMA)}). Máximo: 5,000 UMA (${money(5000*UMA)}) por obligación, art. 994 fr. V LFT. Se multiplica por trabajador afectado y se duplica en reincidencia (art. 992). Protección Civil municipal: ${c.R?esc(c.R.corto+": "+c.R.multa):"por verificar (reglamento municipal no cargado)"}.</p></details>
+ <details class="card fold" data-fold="extintores" ${FOLD.extintores?"open":""}><summary><h2>Extintores</h2></summary><p>Superficie considerada: ${fmt(c.supE,1)} m². Requeridos por NOM-002: <b>${c.reqNom}</b> (${c.alto?"riesgo alto, 1 por cada 200 m²":"riesgo ordinario, 1 por cada 300 m²"}). Municipal: ${munExtTxt(c)}. Existentes: <b>${c.exist}</b>${c.extMal?`, de los cuales <b>${c.extMal}</b> tienen observaciones`:""}.</p>
+ <p>Faltan por NOM: <b>${Math.max(0,c.reqNom-c.exist)}</b>. La cantidad final se valida por distancia de recorrido y con la Coordinación Municipal de Protección Civil.</p></details>
+ ${(()=>{const f=faltantes(cur);return `<details class="card fold" data-fold="faltantes" ${FOLD.faltantes?"open":""}><summary><h2>Datos por completar: ${f.length}</h2></summary>${f.length?`<p class="note" style="margin-top:0">Para la siguiente visita. El diagnóstico se ajusta al capturarlos.</p><ul class="pend">${f.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:'<p class="empty">Todo capturado.</p>'}</details>`})()}
+ <details class="card fold" data-fold="pendientes" ${FOLD.pendientes?"open":""}><summary><h2>Pendientes detectados: ${pend.length}</h2></summary>${pend.length?`<ul class="pend">${pend.map(([a,t])=>`<li><b>${esc(a)}.</b> ${esc(t)}</li>`).join("")}</ul>`:'<p class="empty">Sin pendientes marcados.</p>'}</details>
+ ${c.munN==="Villa de Álvarez"&&vdaEval(cur).sug.length?`<details class="card fold" data-fold="sugerencias" ${FOLD.sugerencias?"open":""}><summary><h2>Sugerencias (no son obligación)</h2></summary><ul class="pend">${vdaEval(cur).sug.map(t=>`<li><b>Sugerencia.</b> ${esc(t)}</li>`).join("")}</ul></details>`:""}
  <section class="card noprint"><div class="row">${PREVIEW?'<span class="note">En la versión instalada aquí aparecen «Descargar PDF» y «Enviar a la base de datos».</span>':'<button class="btn" data-print="1">Descargar PDF</button><button class="btn ghost" data-sync="1">Enviar a Google Sheets</button>'}</div><p class="note">PDF: en la ventana que se abre, en «Destino» elige «Guardar como PDF».</p><p class="note" id="syncMsg">${esc(syncMsg)}</p>
  <details class="help" style="margin-top:10px"><summary>Configurar Google Sheets</summary><p class="note">Pega aquí el enlace de la aplicación web de Google Apps Script (termina en <b>/exec</b>). Se guarda en este equipo.</p><div class="row"><input id="sheetUrl" placeholder="https://script.google.com/macros/s/…/exec" value="${esc(sheetUrl())}" style="flex:1;min-width:200px"><button class="btn small" data-seturl="1">Guardar enlace</button></div></details></section>`}
 
+// ---------- secciones plegables del diagnóstico ----------
+const FOLD={};
+document.addEventListener("toggle",e=>{const d=e.target;if(d.dataset&&d.dataset.fold)FOLD[d.dataset.fold]=d.open},true);
+window.addEventListener("beforeprint",()=>document.querySelectorAll("details.fold").forEach(d=>{d.dataset.wasOpen=d.open?"1":"";d.open=true}));
+window.addEventListener("afterprint",()=>document.querySelectorAll("details.fold").forEach(d=>{d.open=!!d.dataset.wasOpen}));
 // ---------- Google Sheets ----------
 const SHEET_KEY="e1000_sheets_url";
 function sheetUrl(){try{return localStorage.getItem(SHEET_KEY)||""}catch(e){return ""}}
