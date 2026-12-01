@@ -200,11 +200,24 @@ const N026 = [["5.2","Capacitación en interpretación de señales"],["5.3","Pro
  ["5.4","Señales visibles, sin obstrucción ni saturación"],["7.1","Colores usados con su significado"],["7.2 / 8.5.1","Color de seguridad 50% o más; contraste correcto"],
  ["8.1","Forma geométrica correcta"],["8.2.3","Símbolo mayor al 60% de la altura"],["8.3","Textos complementarios conforme a norma"],
  ["8.4","Tamaño según distancia de observación"],["8.5.2","Prohibición: fondo blanco, rojo 35% o más"],["8.6","Iluminación de 50 lx o más sobre la señal"],
- ["9.1","Tuberías identificadas por color"],["9.1.4 / 9.3","Leyenda y flecha de dirección en tuberías"]];
+ ["9.1","Tuberías identificadas por color"],["9.1.4 / 9.3","Leyenda y flecha de dirección en tuberías"],
+ ["8.2.2","Símbolos con el contenido de imagen de los Apéndices A a E (o diseño particular conforme a 8.2.4)"]];
+const N026_ORDEN=[0,1,2,3,4,5,13,6,7,8,9,10,11,12]; // 8.2.2 se guardó al final; se muestra antes de 8.2.3
 const SEN = ["Ruta de evacuación","Salida / salida de emergencia","Punto de reunión","Zona de menor riesgo (sismo)","Croquis «Usted está aquí»",
- "Ubicación de extintor","Botiquín","Prohibido fumar","Prohibido flama abierta","Precaución inflamables","Riesgo eléctrico",
+ "Ubicación de extintor","Primeros auxilios (botiquín)","Prohibido fumar","Prohibido flama abierta","Precaución inflamables","Riesgo eléctrico",
  "Tránsito de montacargas","Prohibido paso a montacargas","Aviso de capacidad y altura máx. de estiba (rack)","EPP obligatorio (una señal por equipo)","Solo personal autorizado",
- "Caída a desnivel","No usar agua como extinguidor","Prohibido el uso de celular","Cartel de pictogramas (sugerencia)","Velocidad máxima de montacargas"];
+ "Caída a desnivel","No usar agua como extinguidor","Prohibido el uso de celular (sugerencia)","Cartel de pictogramas (sugerencia)","Velocidad máxima de montacargas",
+ "No utilizar el elevador en caso de sismo o incendio"];
+// Fundamento de cada señal (mismo orden que SEN), verificado en los textos oficiales
+const SEN_FUND=["NOM-003-SSPC-2011; NOM-006-STPS-2023, 9.3 h) 4)","NOM-003-SSPC-2011; NOM-026-STPS-2008, Apéndice D","NOM-003-SSPC-2011","NOM-003-SSPC-2011",
+ "NOM-002-STPS-2010, 5.2 (croquis visible)","NOM-003-SSPC-2011; NOM-002-STPS-2010, 7.2","NOM-003-SSPC-2011 («Primeros auxilios»)",
+ "NOM-026-STPS-2008, Apéndice A; NOM-003-SSPC-2011","NOM-026-STPS-2008, Apéndice A; NOM-003-SSPC-2011","NOM-026-STPS-2008, Apéndice C; NOM-003-SSPC-2011","NOM-026-STPS-2008, Apéndice C; NOM-003-SSPC-2011",
+ "NOM-026-STPS-2008, C.17","NOM-026-STPS-2008, A.5","NOM-006-STPS-2023, 9.3 g) y h) 1)","NOM-006-STPS-2023, 9.3 h) 2); NOM-026-STPS-2008, Apéndice B",
+ "NOM-003-SSPC-2011 («Acceso restringido»)","NOM-026-STPS-2008, C.13","NOM-026-STPS-2008, A.8",
+ "Sugerencia del consultor: no la establece ninguna norma; la NOM-026 (8.2.4) permite señales de diseño particular","Sugerencia del consultor",
+ "NOM-006-STPS-2023, 8.1 e) y 9.3 h) 3)","NOM-003-SSPC-2011; NOM-002-STPS-2010, 7.9 (solo si hay elevadores)"];
+const SEN_ELEV=21; // solo cuenta si datos.elevador === "si"
+const senVis=(i,v)=>i!==SEN_ELEV||((v||cur).datos||{}).elevador==="si";
 // Cantidades requeridas de propuestas preliminares ya elaboradas (mismo orden que SEN)
 const PROPUESTAS={"bodega-colima":{n:"Plano 05 · Bodega de ferretería, Colima",r:[6,1,1,1,3,11,2,4,1,1,0,4,2,21,12,1,2,1,1,1,2]}};
 const EXTCHK = [["senal","Señal"],["acceso","Acceso libre"],["altura","Altura ≤ 1.50 m"],["mano","Manómetro en verde"],["sello","Sello"],["etiq","Etiqueta vigente"],["dano","Sin daños"]];
@@ -287,7 +300,7 @@ function calc(v){
   // cumplimiento
   const pct=(o,list)=>{let si=0,no=0;list.forEach((_,i)=>{if(o[i]==="si")si++;if(o[i]==="no")no++});return {si,no,na:list.length-si-no,p:si+no?Math.round(100*si/(si+no)):null}};
   const c002=pct(v.n002,N002), c026=pct(v.n026,N026), cpc=pct(v.pc,PC);
-  const senF=SEN.reduce((s,_,i)=>s+senFalt(v.sen[i]),0), senE=SEN.reduce((s,_,i)=>s+num((v.sen[i]||{}).e),0), senR=SEN.reduce((s,_,i)=>s+num((v.sen[i]||{}).r),0);
+  const senF=SEN.reduce((s,_,i)=>s+(senVis(i,v)?senFalt(v.sen[i]):0),0), senE=SEN.reduce((s,_,i)=>s+(senVis(i,v)?num((v.sen[i]||{}).e):0),0), senR=SEN.reduce((s,_,i)=>s+(senVis(i,v)?num((v.sen[i]||{}).r):0),0);
   return {trabFuera,trabDentro,mobReal,noms,porResp,obl,base:noms.filter(n=>n.o).length*250*UMA,max:obl*5000*UMA,sup,mob,coc,suma,alto,datosInc,mun,munDatos,munN,R,munModo,areaTot,supE,reqNom,reqMun,exist,extMal,c002,c026,cpc,senF,senE,senR};
 }
 
@@ -566,12 +579,13 @@ function vExt(){return `<h1>Levantamiento de extintores</h1><p class="lead">Cues
  <div class="row"><button class="btn" data-addext="1">Agregar extintor</button></div>`}
 function vSen(){const c=calc(cur);return `<h1>Señalética · NOM-026 y NOM-003-SSPC</h1><p class="lead">Cuestionario 3, parte B.</p>
  <section class="card" id="sec-sen"><h2>Levantamiento de señales</h2>
+ <div class="q"><div class="t">¿El centro de trabajo tiene elevadores?</div>${seg("datos.elevador",(cur.datos||{}).elevador)}</div>
  <p class="note">Requeridas: las que deben existir según el croquis. Existentes: las que encuentras en campo. Faltantes se calcula sola (requeridas − existentes).</p>
  <div class="row" style="margin:8px 0 12px">${Object.entries(PROPUESTAS).map(([k,p])=>`<button type="button" class="btn small" data-prop="${k}">Cargar requeridas: ${esc(p.n)} (${p.r.reduce((a,b)=>a+b,0)})</button>`).join("")}</div>
  <div class="tbl"><table><tr><th>Señal</th><th>Requeridas</th><th>Existentes</th><th class="r">Faltantes</th></tr>
- ${SEN.map((s,k)=>{const x=cur.sen[k]||{},manual=String(x.r??"").trim()===""&&x.f;return `<tr><td>${esc(s)}</td><td style="width:84px">${inp(`sen.${k}.r`,x.r,"0","number")}</td><td style="width:84px">${inp(`sen.${k}.e`,x.e,"0","number")}</td><td class="r" style="width:70px"><b>${fmt(senFalt(x))}</b>${manual?'<br><span class="s">capturado</span>':''}</td></tr>`}).join("")}
- <tr class="tot"><td>Total</td><td>${fmt(c.senR)}</td><td>${fmt(c.senE)}</td><td class="r">${fmt(c.senF)}</td></tr></table></div></section>
- <section class="card" id="sec-n026"><h2>Lista por numeral (NOM-026)</h2>${N026.map(([n,t],k)=>`<div class="q"><div class="t"><span class="num">${n}</span>${esc(t)}</div>${seg("n026."+k,cur.n026[k],[["si","Sí"],["no","No"],["na","N/A"]])}</div>`).join("")}</section>${entCard("026")}`}
+ ${SEN.map((s,k)=>{if(!senVis(k))return "";const x=cur.sen[k]||{},manual=String(x.r??"").trim()===""&&x.f;return `<tr><td>${esc(s)}</td><td style="width:84px">${inp(`sen.${k}.r`,x.r,"0","number")}</td><td style="width:84px">${inp(`sen.${k}.e`,x.e,"0","number")}</td><td class="r" style="width:70px"><b>${fmt(senFalt(x))}</b>${manual?'<br><span class="s">capturado</span>':''}</td></tr>`}).join("")}
+ <tr class="tot"><td>Total</td><td>${fmt(c.senR)}</td><td>${fmt(c.senE)}</td><td class="r">${fmt(c.senF)}</td></tr></table></div><details class="fold" style="margin-top:10px"><summary><b style="font-size:14px">Fundamento de cada señal</b></summary><div class="tbl"><table><tr><th>Señal</th><th>Norma y numeral</th></tr>${SEN.map((x,k)=>senVis(k)?`<tr><td>${esc(x)}</td><td class="s">${esc(SEN_FUND[k])}</td></tr>`:"").join("")}</table></div></details></section>
+ <section class="card" id="sec-n026"><h2>Lista por numeral (NOM-026)</h2>${N026_ORDEN.map(k=>{const [n,t]=N026[k];return `<div class="q"><div class="t"><span class="num">${n}</span>${esc(t)}</div>${seg("n026."+k,cur.n026[k],[["si","Sí"],["no","No"],["na","N/A"]])}</div>`}).join("")}</section>${entCard("026")}`}
 function vDiag(){const c=calc(cur),d=cur.datos;
  const pend=[];
  PC.forEach((t,i)=>{if(cur.pc[i]==="no")pend.push(["Protección Civil",t.replace(/^¿|\?$/g,"")])});
