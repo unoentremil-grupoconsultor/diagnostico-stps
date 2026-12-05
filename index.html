@@ -297,9 +297,13 @@ function setp(path,val){const ks=path.split(".");let o=cur;ks.slice(0,-1).forEac
 const MUN_SHARED=[["altura","datos","altura","Altura de la construcción (m)","Datos"],["terreno","datos","terreno","Superficie del terreno (m²)","Datos"],["construida","datos","construida","Superficie construida (m²)","Datos"],
  ["liqinf","inc","liqinf","Líquidos inflamables (L)","Incendio"],["liqcomb","inc","liqcomb","Líquidos combustibles (L)","Incendio"],["solidos","inc","solidos","Sólidos combustibles (kg), sin mobiliario","Incendio"]];
 const vacio=x=>String(x??"").trim()==="";
-function munVals(v){const o={},m=v.mun||{};MUN_SHARED.forEach(([k,sec,f])=>{const src=(v[sec]||{})[f];o[k]=!vacio(src)?src:(m[k]??"")});return o}
+// Personas que ocupan el lugar (temporal o permanente, Tabla 1) = trabajadores totales + visitantes y contratistas al día (Datos).
+function personasDatos(v){const d=v.datos||{};return vacio(d.trab)&&vacio(d.visit)?"":String(num(d.trab)+num(d.visit))}
+function munVals(v){const o={},m=v.mun||{};MUN_SHARED.forEach(([k,sec,f])=>{const src=(v[sec]||{})[f];o[k]=!vacio(src)?src:(m[k]??"")});const p=personasDatos(v);o.personas=p!==""?p:(m.personas??"");return o}
 function munDif(v){const m=v.mun||{},L=[];MUN_SHARED.forEach(([k,sec,f,l,paso])=>{const src=(v[sec]||{})[f],old=m[k];
- if(!vacio(old)&&(vacio(src)||num(src)!==num(old)))L.push(vacio(src)?`${l}: se usa ${fmt(num(old))} capturado antes aquí; captúralo en ${paso}.`:`${l}: ${fmt(num(src))} en ${paso} y ${fmt(num(old))} capturado antes aquí. Se usa el de ${paso}; si el correcto es ${fmt(num(old))}, corrígelo en ${paso}.`)});return L}
+ if(!vacio(old)&&(vacio(src)||num(src)!==num(old)))L.push(vacio(src)?`${l}: se usa ${fmt(num(old))} capturado antes aquí; captúralo en ${paso}.`:`${l}: ${fmt(num(src))} en ${paso} y ${fmt(num(old))} capturado antes aquí. Se usa el de ${paso}; si el correcto es ${fmt(num(old))}, corrígelo en ${paso}.`)});
+ const p=personasDatos(v);if(!vacio(m.personas)&&p!==""&&num(p)!==num(m.personas))L.push(`Personas que ocupan el lugar: ${fmt(num(p))} según Datos y ${fmt(num(m.personas))} capturado antes aquí. Se usa el de Datos; si no cuadra, corrige trabajadores o visitantes en Datos.`);
+ if(!vacio(m.personas)&&p==="")L.push(`Personas que ocupan el lugar: se usa ${fmt(num(m.personas))} capturado antes aquí; captura trabajadores y visitantes en Datos.`);return L}
 function calc(v){
   const d=v.datos||{};
   const orig={};BASE_NOMS.forEach(k=>orig[k]=["Todo centro de trabajo"]);
@@ -321,7 +325,7 @@ function calc(v){
   const m=v.mun||{}, mx=munVals(v);
   const lvl=(x,a,b)=>x>b?2:x>a?1:0;
   const ml=[lvl(num(mx.altura),6,12),lvl(num(mx.terreno),50,200),lvl(num(mx.construida),15,50),lvl(num(m.gaslp),100,500),m.gasv==="si"?2:0,
-    lvl(num(mx.liqinf),20,100),lvl(num(mx.liqcomb),50,150),lvl(num(mx.solidos),200,500),m.expl==="si"?2:0,lvl(num(m.personas),5,25)];
+    lvl(num(mx.liqinf),20,100),lvl(num(mx.liqcomb),50,150),lvl(num(mx.solidos),200,500),m.expl==="si"?2:0,lvl(num(mx.personas),5,25)];
   const mun=Math.max(...ml), munDatos=num(mx.construida)>0;
   const munN=munNombre(d.municipio), R=REGL[munN]||null;
   const munModo=!munN?"sin":!R?"nocargado":R.tabla?"tabla":"referencia";
@@ -345,7 +349,7 @@ function faltantes(v){
   [["empresa","Empresa"],["trab","Trabajadores totales"],["construida","Superficie construida"],["altura","Altura de la construcción"]].forEach(([k,l])=>{if(vac(d[k]))out.push("Datos: "+l)});
   [["gases","gases inflamables"],["liqinf","líquidos inflamables"],["liqcomb","líquidos combustibles"],["solidos","sólidos combustibles"]].forEach(([k,l])=>{if(vac(i[k]))out.push("Incendio: inventario máximo de "+l)});
   const munN=munNombre(d.municipio),R=REGL[munN];if(!munN)out.push("Datos: Municipio del domicilio (elegir de la lista)");
-  if(R){[["gaslp","gas LP"],["personas","personas en el lugar"]].forEach(([k,l])=>{if(vac(m[k]))out.push("Riesgo municipal: "+l)});const mx=munVals(v);[["liqinf","Incendio: líquidos inflamables"],["liqcomb","Incendio: líquidos combustibles"],["solidos","Incendio: sólidos combustibles"]].forEach(([k,l])=>{if(vac(mx[k]))out.push(l)})}
+  if(R){if(vac(munVals(v).personas))out.push("Datos: trabajadores totales y visitantes (personas que ocupan el lugar)");[["gaslp","gas LP"]].forEach(([k,l])=>{if(vac(m[k]))out.push("Riesgo municipal: "+l)});const mx=munVals(v);[["liqinf","Incendio: líquidos inflamables"],["liqcomb","Incendio: líquidos combustibles"],["solidos","Incendio: sólidos combustibles"]].forEach(([k,l])=>{if(vac(mx[k]))out.push(l)})}
   const sinR=(o,n)=>n-Object.keys(o||{}).filter(k=>o[k]).length;
   const a=sinR(v.q1,Q1.length),b=sinR(v.pc,PC.length),c=sinR(v.n002,N002.length),e=sinR(v.n026,N026.length);
   if(munN==="Villa de Álvarez"){const x=vdaEval(v).sinR;if(x)out.push(`Villa de Álvarez 60 BIS: ${x} preguntas sin responder`)}
@@ -609,9 +613,9 @@ function vPipc(){const m=cur.mun,c=calc(cur),N=(k,l)=>`<label class="f">${l}${in
  :c.munModo==="nocargado"?`<p class="note" style="margin-top:0"><b>Por verificar: reglamento municipal de ${esc(c.munN)} no cargado.</b> Los datos se capturan, pero no se clasifica con la tabla de otro municipio.</p>`
  :'<p class="note" style="margin-top:0"><b>Selecciona el municipio en Datos</b> para saber qué reglamento aplica.</p>'}<div class="grid">
  ${(()=>{const mx=munVals(cur);return MUN_SHARED.map(([k,sec,f,l,paso])=>`<label class="f">${l}<input value="${esc(vacio(mx[k])?"—":fmt(num(mx[k])))}" disabled title="Se captura en ${paso}"><small class="s">Tomado de ${paso}</small></label>`).join("")})()}
- ${N("gaslp","Gas LP (kg)")}<label class="f">Personas que ocupan el lugar (temporal o permanente)${inp("mun.personas",m.personas,"0","number")}<small class="s">Referencia: ${fmt(Math.max(0,num(cur.datos.trab)-num(cur.datos.trabFuera)))} trabajadores en el centro, ${fmt(num(cur.datos.turno))} máximo por turno y ${fmt(num(cur.datos.visit))} visitantes al día</small></label></div>
+ ${N("gaslp","Gas LP (kg)")}<label class="f">Personas que ocupan el lugar (temporal o permanente)<input value="${esc(vacio(munVals(cur).personas)?"—":fmt(num(munVals(cur).personas)))}" disabled title="Se calcula con Datos"><small class="s">Tomado de Datos: ${fmt(num(cur.datos.trab))} trabajadores totales + ${fmt(num(cur.datos.visit))} visitantes y contratistas al día</small></label></div>
  ${(()=>{const L=munDif(cur);return L.length?`<p class="note" style="color:#9a3412"><b>Datos capturados dos veces con valor distinto:</b><br>${L.map(esc).join("<br>")}</p>`:""})()}
- <p class="note">Altura, superficies, líquidos y sólidos se capturan una sola vez (Datos e Incendio). Gas LP va aquí en kg porque la Tabla 1 lo pide en kilos. El mobiliario se calcula aparte en Incendio (NOM-002 A.1.3 c); el art. 51 no indica si se suma a los sólidos.</p>
+ <p class="note">Altura, superficies, líquidos y sólidos se capturan una sola vez (Datos e Incendio). Gas LP va aquí en kg porque la Tabla 1 lo pide en kilos. Personas = trabajadores totales (incluye a quienes laboran fuera, porque ocupan el lugar en forma temporal) + visitantes y contratistas al día. El mobiliario se calcula aparte en Incendio (NOM-002 A.1.3 c); el art. 51 no indica si se suma a los sólidos.</p>
  <div class="q"><div class="t">¿Gases inflamables en vapor (aerosoles, cilindros)?</div>${seg("mun.gasv",m.gasv)}</div>
  <div class="q"><div class="t">¿Explosivos o pirofóricos?</div>${seg("mun.expl",m.expl)}</div>
  <p>${c.munModo==="tabla"?"Resultado: "+(c.munDatos?riskPill(c.mun):'<span class="pill na">Faltan datos</span>'):c.munModo==="referencia"?"Referencia Colima: "+(c.munDatos?riskPill(c.mun):'<span class="pill na">Faltan datos</span>'):'Resultado: <span class="pill na">Por verificar</span>'}</p></section>${c.munN==="Villa de Álvarez"?vVda():""}${entCard("pipc")}`}
