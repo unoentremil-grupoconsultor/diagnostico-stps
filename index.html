@@ -116,6 +116,7 @@ details.help summary{cursor:pointer;font-weight:700;color:var(--navy)}
 details.fold>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px}details.fold>summary::-webkit-details-marker{display:none}details.fold>summary h2{margin:0;flex:1;font-size:18px}details.fold>summary::after{content:"Ver ▾";font-size:13px;color:var(--muted,#667);white-space:nowrap}details.fold[open]>summary::after{content:"Ocultar ▴"}details.fold[open]>summary{margin-bottom:10px}
 @media print{header.top,.bar,.noprint{display:none!important}body{background:#fff;color:#000}.wrap{padding:0}section.card,details.card,.kpi{border-color:#999;break-inside:avoid}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.seg.auto button{opacity:.75;cursor:not-allowed}.auto-why{display:block;color:#1d4ed8;margin-top:4px}
 </style>
 
 <header class="top"><div class="in">
@@ -286,7 +287,9 @@ const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&g
 const num=x=>{const n=parseFloat(String(x??"").replace(/,/g,""));return isFinite(n)?n:0};
 const money=n=>"$"+n.toLocaleString("es-MX",{minimumFractionDigits:2,maximumFractionDigits:2});
 const fmt=(n,d=0)=>n.toLocaleString("es-MX",{maximumFractionDigits:d,minimumFractionDigits:d});
-function seg(path,val,opts=[["si","Sí"],["no","No"]]){return `<span class="seg" role="group">${opts.map(([v,l])=>`<button type="button" data-set="${path}" data-v="${v}" aria-pressed="${val===v}">${l}</button>`).join("")}</span>`}
+function seg(path,val,opts=[["si","Sí"],["no","No"]]){const au=AUTOM[path];
+ if(au){const lab={si:"Sí",no:"No",na:"N/A"}[au.v]||au.v,dif=val&&val!==au.v;return `<span class="seg auto" role="group" title="Respuesta automática">${opts.map(([v,l])=>`<button type="button" disabled aria-pressed="${au.v===v}">${l}</button>`).join("")}</span><small class="s auto-why">Automático: ${esc(au.why)}.${dif?` Antes se había contestado «${esc({si:"Sí",no:"No",na:"N/A"}[val]||val)}»; se usa ${esc(lab)}.`:""}</small>`}
+ return `<span class="seg" role="group">${opts.map(([v,l])=>`<button type="button" data-set="${path}" data-v="${v}" aria-pressed="${val===v}">${l}</button>`).join("")}</span>`}
 function inp(path,val,ph="",type="text",extra=""){return `<input id="${path.replace(/\W/g,'_')}" data-in="${path}" value="${esc(val)}" placeholder="${esc(ph)}" type="${type}" ${type==="number"?'inputmode="decimal"':''} ${extra}>`}
 function getp(path){return path.split(".").reduce((o,k)=>o==null?o:o[k],cur)}
 function setp(path,val){const ks=path.split(".");let o=cur;ks.slice(0,-1).forEach(k=>{if(o[k]==null)o[k]={};o=o[k]});o[ks.at(-1)]=val;cur.mod=new Date().toISOString();persist()}
@@ -304,7 +307,33 @@ function munDif(v){const m=v.mun||{},L=[];MUN_SHARED.forEach(([k,sec,f,l,paso])=
  if(!vacio(old)&&(vacio(src)||num(src)!==num(old)))L.push(vacio(src)?`${l}: se usa ${fmt(num(old))} capturado antes aquí; captúralo en ${paso}.`:`${l}: ${fmt(num(src))} en ${paso} y ${fmt(num(old))} capturado antes aquí. Se usa el de ${paso}; si el correcto es ${fmt(num(old))}, corrígelo en ${paso}.`)});
  const p=personasDatos(v);if(!vacio(m.personas)&&p!==""&&num(p)!==num(m.personas))L.push(`Personas que ocupan el lugar: ${fmt(num(p))} según Datos y ${fmt(num(m.personas))} capturado antes aquí. Se usa el de Datos; si no cuadra, corrige trabajadores o visitantes en Datos.`);
  if(!vacio(m.personas)&&p==="")L.push(`Personas que ocupan el lugar: se usa ${fmt(num(m.personas))} capturado antes aquí; captura trabajadores y visitantes en Datos.`);return L}
-function calc(v){
+// ---------- Respuestas vinculadas (aprobadas por Pablo 04-12-2026) ----------
+// Se calculan cada vez (no se guardan) a partir de otro dato ya capturado; en pantalla salen bloqueadas con su razón.
+// Si la visita trae una respuesta a mano distinta, se conserva en la visita y se usa la automática (con aviso).
+const SI_INF=v=>{const i=v.inc||{};return num(i.liqinf)>0||num(i.gases)>0||i.pirof==="si"};
+function autoAns(v){const A={},i=v.inc||{},m=v.mun||{},a=v.vda||{},d=v.datos||{},pc=v.pc||[],put=(k,val,why)=>{A[k]={v:val,why}};
+ const alto=calcRaw(v).alto, inf=num(i.liqinf)>0||num(i.gases)>0, sInf=SI_INF(v);
+ if(inf)put("q1.6","si","hay líquidos o gases inflamables en Incendio");
+ if(num(m.gaslp)>0)put("q1.9","si","gas LP capturado en riesgo municipal");else if(a.gas==="si")put("q1.9","si","gas LP marcado en Villa de Álvarez fr. VII");
+ if(num(i.gases)>0)put("mun.gasv","si","gases inflamables en Incendio");
+ if(i.pirof==="si")put("mun.expl","si","pirofóricos = Sí en Incendio");
+ if(num(m.gaslp)>0)put("vda.gas","si","gas LP capturado en riesgo municipal");
+ if(d.elevador==="no")put("n002.27","na","sin elevadores (Señalética)");
+ if(!alto){put("n002.4","na","riesgo de incendio ordinario (5.6 aplica solo a riesgo alto)");put("n002.7","na","riesgo ordinario: sin brigada obligatoria (5.6)");put("n002.9","na","riesgo de incendio ordinario (5.11 aplica solo a riesgo alto)")}
+ if(!sInf)[16,18,19,20].forEach(k=>put("n002."+k,"na","sin inflamables, gases ni pirofóricos en Incendio"));
+ if(pc[7])put("n002.1",pc[7],"misma respuesta que «croquis» en PIPC");
+ if(munNombre(d.municipio)==="Villa de Álvarez"){if(a.tubvista==="no"){put("n026.11","na","sin tuberías a la vista (VdA fr. VI)");put("n026.12","na","sin tuberías a la vista (VdA fr. VI)")}else if(a.tubvista==="si"&&a.tubcolor)put("n026.11",a.tubcolor,"misma respuesta que VdA fr. VI (tuberías por color)");
+  if(pc[20])put("vda.ilum",pc[20],"misma respuesta que «lámparas de emergencia» en PIPC")}
+ return A}
+// Visita con las respuestas automáticas aplicadas (para cálculos, pendientes y Sheets). No modifica la visita guardada.
+function effV(v){if(!v||v.__eff)return v;const A=autoAns(v),e={...v,__eff:1,q1:{...(v.q1||{})},pc:{...(v.pc||{})},n002:{...(v.n002||{})},n026:{...(v.n026||{})},mun:{...(v.mun||{})},vda:{...(v.vda||{})}};
+ for(const k in A){const [sec,idx]=k.split(".");e[sec][idx]=A[k].v}
+ const f=vdaPob(v);if(f.fijos!=="")e.vda.fijos=f.fijos;if(f.flot!=="")e.vda.flot=f.flot;return e}
+// VdA 60 BIS fr. XII (aforo): fijos = máximo por turno (si no hay, trabajadores totales); flotantes = visitantes y contratistas al día (cifra conservadora).
+function vdaPob(v){const d=v.datos||{};return{fijos:!vacio(d.turno)?String(num(d.turno)):!vacio(d.trab)?String(num(d.trab)):"",flot:!vacio(d.visit)?String(num(d.visit)):"",deTurno:!vacio(d.turno)}}
+let AUTOM={};
+function calc(v){return calcRaw(effV(v))}
+function calcRaw(v){
   const d=v.datos||{};
   const orig={};BASE_NOMS.forEach(k=>orig[k]=["Todo centro de trabajo"]);
   Q1.forEach(([,n],i)=>{if(v.q1[i]==="si")n.forEach(x=>{(orig[x]=orig[x]||[]).push("Pregunta "+(Q1_ORDEN.indexOf(i)+1))})});
@@ -344,7 +373,7 @@ function calc(v){
 }
 
 function senFalt(x){x=x||{};return String(x.r??"").trim()!==""?Math.max(num(x.r)-num(x.e),0):num(x.f)}
-function faltantes(v){
+function faltantes(v){v=effV(v);
   const out=[],d=v.datos||{},m=v.mun||{},i=v.inc||{},vac=x=>x==null||String(x).trim()==="";
   [["empresa","Empresa"],["trab","Trabajadores totales"],["construida","Superficie construida"],["altura","Altura de la construcción"]].forEach(([k,l])=>{if(vac(d[k]))out.push("Datos: "+l)});
   [["gases","gases inflamables"],["liqinf","líquidos inflamables"],["liqcomb","líquidos combustibles"],["solidos","sólidos combustibles"]].forEach(([k,l])=>{if(vac(i[k]))out.push("Incendio: inventario máximo de "+l)});
@@ -497,7 +526,7 @@ const VDA_REQ=[
  {k:"letreros",fr:"X",t:"¿Tiene letreros con horario de uso, profundidad y reglas para bañistas?",p:"Letreros de la alberca con horario, profundidad y reglas",ok:a=>a.alberca==="si"},
  {k:"salva",fr:"XI",t:"¿Tiene al menos un salvavidas con certificación vigente en rescate acuático?",p:"Salvavidas con certificación vigente en rescate acuático",ok:a=>a.alberca==="si"&&a.alb50==="si"},
  {k:"dea",fr:"XII",t:"¿Tiene desfibrilador (DEA) visible, en gabinete de apertura rápida y señalizado?",p:"Desfibrilador (DEA) visible, en gabinete de apertura rápida y señalizado",ok:a=>num(a.fijos)>250||num(a.flot)>500||a.paro==="si"}];
-function vdaEval(v){const a=v.vda||{};let si=0,no=0;const pend=[],sug=[];
+function vdaEval(v){v=effV(v);const a=v.vda||{};let si=0,no=0;const pend=[],sug=[];
  VDA_REQ.forEach(r=>{if(!r.ok(a))return;if(a[r.k]==="si")si++;if(a[r.k]==="no"){no++;pend.push(["Reglamento VdA 60 BIS fr. "+r.fr,r.p])}});
  if(a.gas==="si"&&a.gas30==="no"&&a.gassuj==="no")sug.push("Sujetar a un objeto firme todos los cilindros de gas LP, sin importar su capacidad (criterio del consultor: la fr. VII solo menciona los de 30 kg).");
  const vis=["plaza","tubvista","gas","giro","alberca","paro"].concat(a.gas==="si"?["gas30"]:[]).concat(a.alberca==="si"?["alb50"]:[]).concat(VDA_REQ.filter(r=>r.ok(a)).map(r=>r.k)).concat(a.gas==="si"&&a.gas30==="no"?["gassuj"]:[]);
@@ -514,7 +543,7 @@ function vVda(){const a=cur.vda||{},e=vdaEval(cur),Q=(k,t,fr,sub)=>`<div class="
  ${a.gas==="si"?'<p class="note">La fr. VII obliga a sujetar los tanques de 30 kg. <b>Sugerencia:</b> sujetar todos los cilindros, sin importar su capacidad. Si no hay de 30 kg, aquí no cuenta como obligación y sale como sugerencia.</p>':""}
  ${Q("giro","¿Es hotel, centro comercial, motel o centro de rehabilitación?","fr. VIII")}${RQ("detect",1)}
  ${Q("alberca","¿Tiene alberca?","fr. IX a XI")}${a.alberca==="si"?RQ("antid",1)+RQ("letreros",1)+Q("alb50","¿La alberca es para más de 50 personas o mide 25 m o más?","",1)+RQ("salva",1):""}
- <div class="grid" style="margin-top:8px"><label class="f">fr. XII · Personas fijas, máximo al mismo tiempo${inp("vda.fijos",a.fijos,"0","number")}</label><label class="f">fr. XII · Visitantes (flotantes), máximo al mismo tiempo${inp("vda.flot",a.flot,"0","number")}</label></div>
+ <div class="grid" style="margin-top:8px">${(()=>{const P=vdaPob(cur),dif=[["fijos",P.fijos],["flot",P.flot]].filter(([k,x])=>!vacio(a[k])&&x!==""&&num(a[k])!==num(x));return `<label class="f">fr. XII · Personas fijas (aforo)<input value="${esc(P.fijos===""?(vacio(a.fijos)?"—":a.fijos):fmt(num(P.fijos)))}" disabled><small class="s">Tomado de Datos: ${P.deTurno?"máximo por turno":"trabajadores totales"}</small></label><label class="f">fr. XII · Visitantes (flotantes)<input value="${esc(P.flot===""?(vacio(a.flot)?"—":a.flot):fmt(num(P.flot)))}" disabled><small class="s">Tomado de Datos: visitantes y contratistas al día</small></label></div>${dif.length?`<p class="note" style="color:#9a3412">Antes se había capturado aquí ${dif.map(([k])=>`${k==="fijos"?"fijos":"flotantes"} = ${esc(a[k])}`).join(" y ")}; se usa el dato de Datos.</p>`:""}`})()}
  ${Q("paro","¿La actividad tiene riesgo alto de paro cardiaco (por ejemplo, gimnasio o centro deportivo)?","fr. XII")}${RQ("dea",1)}
  <p class="note">${R("dea").ok(a)?"El DEA aplica: más de 250 fijos, más de 500 flotantes o actividad de riesgo alto de paro cardiaco.":"El DEA aplica con más de 250 fijos, más de 500 flotantes o actividad de riesgo alto de paro cardiaco."}</p>
  <p>Cumplimiento: ${e.p==null?'<span class="pill na">Sin respuestas</span>':`<b>${e.p}%</b> (${e.si} cumplen de ${e.si+e.no} evaluados)`}</p></section>`}
@@ -569,6 +598,7 @@ function vControl(){const c=calc(cur);const keys=["pipc",...c.noms.map(n=>n.k)];
 // ---------- vistas ----------
 function arrState(){const n=$("#steps"),l=$("#tabL"),r=$("#tabR");if(!n||!l||!r)return;const show=!!cur;l.hidden=r.hidden=!show;l.disabled=n.scrollLeft<=2;r.disabled=n.scrollLeft+n.clientWidth>=n.scrollWidth-2}
 function render(){
+  try{AUTOM=cur?autoAns(cur):{}}catch(e){AUTOM={}}
   const stEl=$("#steps"), bar=$("#bar");
   if(!cur){stEl.innerHTML="";arrState();bar.hidden=true;$("#hdrClient").textContent="Visitas guardadas";renderHome();return}
   $("#hdrClient").textContent=cur.datos.empresa||"Visita sin nombre";
@@ -597,7 +627,7 @@ function vDatos(){const d=cur.datos,F=(k,l,ph,t)=>`<label class="f">${l}${inp("d
  ${F("trab","Trabajadores totales","0","number")}${F("trabFuera","De ellos, laboran fuera del centro (choferes, repartidores, vendedores)","0","number")}${F("turno","Máximo por turno","0","number")}${F("visit","Visitantes y contratistas al día","0","number")}
  ${F("terreno","Superficie del terreno (m²)","0","number")}${F("construida","Superficie construida (m²)","0","number")}${F("altura","Altura de la construcción (m)","0","number")}
  ${F("atiende","Persona que atiende y puesto")}${F("consultor","Consultor que aplica")}${F("fecha","Fecha","", "date")}</div>
- <p class="note" style="margin-top:8px">Una visita por cada centro de trabajo: si la empresa tiene varias sucursales, haz una visita por cada una (las NOM se cumplen por centro de trabajo; RFSST art. 2 fr. IV, NOM-001 4.4).</p><label class="f" style="margin-top:10px">Colindancias y riesgos cercanos<textarea id="datos_colind" data-in="datos.colind">${esc(d.colind)}</textarea></label></section>`}
+ <p class="note" style="margin-top:8px">Una visita por cada centro de trabajo: si la empresa tiene varias sucursales, haz una visita por cada una (las NOM se cumplen por centro de trabajo; RFSST art. 2 fr. IV, NOM-001 4.4).</p>${(()=>{const d=cur.datos,t=num(d.trab),W=[];if(!vacio(d.trabFuera)&&!vacio(d.trab)&&num(d.trabFuera)>t)W.push("«Laboran fuera» es mayor que los trabajadores totales.");if(!vacio(d.turno)&&!vacio(d.trab)&&num(d.turno)>t)W.push("«Máximo por turno» es mayor que los trabajadores totales.");return W.length?`<p class="note" style="color:#9a3412"><b>Revisa:</b> ${W.join(" ")}</p>`:""})()}<label class="f" style="margin-top:10px">Colindancias y riesgos cercanos<textarea id="datos_colind" data-in="datos.colind">${esc(d.colind)}</textarea></label></section>`}
 const Q1_ORDEN=[0,1,2,3,4,5,6,23,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22]; // la 23 (otros químicos) se muestra como 8
 function vNoms(){const c=calc(cur);return `<h1>Detección de NOMs</h1><p class="lead">Cuestionario 1, sección B. Cada «Sí» agrega la norma indicada. Siempre aplican: ${BASE_NOMS.map(k=>NOMS[k][0].replace("-STPS","")).join(", ")}.</p>
  <section class="card">${Q1_ORDEN.map((i,k)=>{const [t,n,nota]=Q1[i];return `<div class="q"><div class="t"><span class="num">${k+1}</span>${esc(t)}<small>${n.length?n.map(k=>NOMS[k][0]).join(", "):""}${nota?(n.length?" · ":"")+nota:""}</small></div>${seg("q1."+i,cur.q1[i])}</div>`}).join("")}</section>
@@ -653,7 +683,7 @@ function vInc(){const c=calc(cur),i=cur.inc,N=(k,l)=>`<label class="f">${l}${inp
  <tr class="tot"><td>Total</td><td>${fmt(c.areaTot,1)}</td><td></td><td>${fmt(cur.areas.reduce((s,a)=>s+num(a.ex),0))}</td><td></td></tr></table></div>
  <div class="row" style="margin-top:8px"><button class="btn ghost small" data-addarea="1">Agregar área</button></div>
  <p class="note">Requeridos por NOM-002 (${c.alto?"1 por cada 200 m²":"1 por cada 300 m²"}): <b>${c.reqNom}</b> · ${munExtTxt(c)}. ${cur.inc.supresion==="si"?`<b>Nota:</b> con sistema automático de supresión, la NOM-002 (7.17 e) permite contar hasta con la mitad de los extintores (${Math.ceil(c.reqNom/2)}), siempre que sean de al menos 6 kg o 9 L. La cifra que se muestra es la completa. `:""}Revisa además la distancia máxima de recorrido (Tabla 1): clases A, C y D 23 m; clase B 15 m (10 m en riesgo alto, o 15 m si el extintor es móvil); clase K 10 m.</p></section>
- <section class="card" id="sec-n002"><h2>Lista por numeral</h2>${N002_ORDEN.map(k=>{const [n,t]=N002[k];return `<div class="q"><div class="t"><span class="num">${n}</span>${esc(t)}</div>${seg("n002."+k,cur.n002[k],[["si","Sí"],["no","No"],["na","N/A"]])}</div>`}).join("")}</section>${entCard("002")}`}
+ <section class="card" id="sec-n002"><h2>Lista por numeral</h2>${(()=>{const c=calc(cur),E=effV(cur);return E.n002[23]==="si"&&c.exist<c.reqNom?`<p class="note" style="color:#9a3412"><b>Revisa 7.17:</b> está en «Sí», pero en Extintores hay ${c.exist} y la NOM-002 pide ${c.reqNom}.</p>`:""})()}${N002_ORDEN.map(k=>{const [n,t]=N002[k];return `<div class="q"><div class="t"><span class="num">${n}</span>${esc(t)}</div>${seg("n002."+k,cur.n002[k],[["si","Sí"],["no","No"],["na","N/A"]])}</div>`}).join("")}</section>${entCard("002")}`}
 // Agente extintor: NOM-002, Guía de referencia VII, Tabla VII.1 (clase de fuego y agente extintor aplicable).
 const AGENTES=[["Polvo químico seco tipo ABC","A, B, C"],["Polvo químico seco tipo BC","B, C"],["Bióxido de carbono (CO₂)","B, C"],["Agua","A"],["Agente limpio","A, B, C"],["Espuma mecánica","A, B"],["Químico húmedo","A, B, K"],["Agente especial","D"]];
 function agNorm(raw){const t=String(raw||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();if(!t.trim())return -1;
@@ -675,12 +705,12 @@ function vSen(){const c=calc(cur);return `<h1>Señalética · NOM-026 y NOM-003-
  ${SEN.map((s,k)=>{if(!senVis(k))return "";const x=cur.sen[k]||{},manual=String(x.r??"").trim()===""&&x.f;return `<tr><td>${esc(s)}</td><td style="width:84px">${inp(`sen.${k}.r`,x.r,"0","number")}</td><td style="width:84px">${inp(`sen.${k}.e`,x.e,"0","number")}</td><td class="r" style="width:70px"><b>${fmt(senFalt(x))}</b>${manual?'<br><span class="s">capturado</span>':''}</td></tr>`}).join("")}
  <tr class="tot"><td>Total</td><td>${fmt(c.senR)}</td><td>${fmt(c.senE)}</td><td class="r">${fmt(c.senF)}</td></tr></table></div><details class="fold" style="margin-top:10px"><summary><b style="font-size:14px">Fundamento de cada señal</b></summary><div class="tbl"><table><tr><th>Señal</th><th>Norma y numeral</th></tr>${SEN.map((x,k)=>senVis(k)?`<tr><td>${esc(x)}</td><td class="s">${esc(SEN_FUND[k])}</td></tr>`:"").join("")}</table></div></details></section>
  <section class="card" id="sec-n026"><h2>Lista por numeral (NOM-026)</h2>${N026_ORDEN.map(k=>{const [n,t]=N026[k];return `<div class="q"><div class="t"><span class="num">${n}</span>${esc(t)}</div>${seg("n026."+k,cur.n026[k],[["si","Sí"],["no","No"],["na","N/A"]])}</div>`}).join("")}</section>${entCard("026")}`}
-function vDiag(){const c=calc(cur),d=cur.datos;
+function vDiag(){const c=calc(cur),d=cur.datos,E=effV(cur);
  const pend=[];
- const pcx=pcCtx(c),pcSug=[];PC.forEach((t,i)=>{if(cur.pc[i]!=="no")return;const g=pcCfg(i,pcx),tx=t.replace(/^¿|\?$/g,"");if(g.cuenta)pend.push(["Protección Civil",tx]);else if(g.aviso)pcSug.push("Posible solicitud de la autoridad: "+tx.replace(/^Tiene d/,"D")+".");else if(i===21)pcSug.push("Alarma de incendio: no es exigida en riesgo de incendio ordinario (NOM-002 5.10), pero se recomienda.")});
+ const pcx=pcCtx(c),pcSug=[];PC.forEach((t,i)=>{if(E.pc[i]!=="no")return;const g=pcCfg(i,pcx),tx=t.replace(/^¿|\?$/g,"");if(g.cuenta)pend.push(["Protección Civil",tx]);else if(g.aviso)pcSug.push("Posible solicitud de la autoridad: "+tx.replace(/^Tiene d/,"D")+".");else if(i===21)pcSug.push("Alarma de incendio: no es exigida en riesgo de incendio ordinario (NOM-002 5.10), pero se recomienda.")});
  if(c.munN==="Villa de Álvarez")pend.push(...vdaEval(cur).pend);
- N002.forEach(([n,t],i)=>{if(cur.n002[i]==="no")pend.push(["NOM-002 "+n,t])});
- N026.forEach(([n,t],i)=>{if(cur.n026[i]==="no")pend.push(["NOM-026 "+n,t])});
+ N002.forEach(([n,t],i)=>{if(E.n002[i]==="no")pend.push(["NOM-002 "+n,t])});
+ N026.forEach(([n,t],i)=>{if(E.n026[i]==="no")pend.push(["NOM-026 "+n,t])});
  const meter=x=>x.p==null?'<span class="s">Sin respuestas</span>':`<div class="meter"><i style="width:${x.p}%"></i></div><span class="s">${x.si} cumplen de ${x.si+x.no} evaluados</span>`;
  return `<h1>Diagnóstico preliminar</h1><p class="lead">${esc(d.empresa||"Visita sin nombre")} · ${esc(d.centro||"")} · ${esc(d.fecha||"")}. Se genera solo con lo capturado.</p>
  <div class="kpis">
@@ -722,11 +752,11 @@ function setSync(m){syncMsg=m;const e=document.getElementById("syncMsg");if(e)e.
 async function syncSheets(){const url=sheetUrl();
  if(!/^https:\/\/script\.google\.com\/.+\/exec$/.test(url)){setSync("Falta configurar Google Sheets: abre «Configurar Google Sheets», pega el enlace y toca «Guardar enlace».");return}
  if(!navigator.onLine){setSync("Sin internet. Vuelve a tocar «Enviar a Google Sheets» cuando tengas señal.");return}
- const c=calc(cur),d=cur.datos,pend=[];
- PC.forEach((t,i)=>{if(cur.pc[i]==="no"&&pcCfg(i,pcCtx(c)).cuenta)pend.push("Protección Civil: "+t.replace(/^¿|\?$/g,""))});
+ const c=calc(cur),d=cur.datos,pend=[],E=effV(cur);
+ PC.forEach((t,i)=>{if(E.pc[i]==="no"&&pcCfg(i,pcCtx(c)).cuenta)pend.push("Protección Civil: "+t.replace(/^¿|\?$/g,""))});
  if(c.munN==="Villa de Álvarez")vdaEval(cur).pend.forEach(([a,t])=>pend.push(a+": "+t));
- N002.forEach(([n,t],i)=>{if(cur.n002[i]==="no")pend.push("NOM-002 "+n+": "+t)});
- N026.forEach(([n,t],i)=>{if(cur.n026[i]==="no")pend.push("NOM-026 "+n+": "+t)});
+ N002.forEach(([n,t],i)=>{if(E.n002[i]==="no")pend.push("NOM-002 "+n+": "+t)});
+ N026.forEach(([n,t],i)=>{if(E.n026[i]==="no")pend.push("NOM-026 "+n+": "+t)});
  const falt=faltantes(cur);
  const row={enviado:new Date().toISOString(),id:cur.id,empresa:d.empresa||"",centro:d.centro||"",fecha:d.fecha||"",
   riesgo:c.datosInc?(c.alto?"Alto":"Ordinario"):"",noms:c.noms.map(n=>n.c).join(", "),obligaciones:c.obl,
